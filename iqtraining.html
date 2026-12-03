@@ -111,6 +111,8 @@ body.rider #goSetup,body.rider [data-p="setup"],body.rider #hNew,body.rider .coa
 .windbox input{width:66px;font-family:var(--num);font-size:16px;text-align:center}
 .windbox button{min-height:28px;padding:2px 9px;font-size:12px}
 #blockAll{border-color:#ef4444;color:#ef4444;font-weight:700}
+.autoBtn{margin-left:10px;border:1.5px dashed var(--accent);color:var(--accent);font-weight:700;border-radius:12px;padding:6px 12px;background:transparent}
+.autoBtn[aria-pressed=true]{border-style:solid;background:color-mix(in srgb,var(--accent) 15%,transparent)}
 .durbox{display:inline-flex;align-items:center;gap:4px;font-size:11px;opacity:.8}
 .durbox .lab{font-size:9px}
 .durbox select{min-height:24px;padding:1px 6px;font-size:11px;border-radius:8px}
@@ -463,7 +465,7 @@ const sub=(a,b)=>({x:a.x-b.x,y:a.y-b.y}), dot=(a,b)=>a.x*b.x+a.y*b.y, crs=(a,b)=
 const brg=(a,b)=>(deg(Math.atan2(b.x-a.x,b.y-a.y))+360)%360;
 const wrap=a=>((a%360)+540)%360-180;
 const twa=(course,wind)=>Math.abs(wrap(course-wind));
-function gunMs(r){const s=gunOverrides[r.key]||r.gun;return Date.parse(`${r.day}T${s.length===5?s+':00':s}+01:00`);}
+function gunMs(r){if(r.tg&&!gunOverrides[r.key])return r.tg;const s=gunOverrides[r.key]||r.gun;return Date.parse(`${r.day}T${s.length===5?s+':00':s}+01:00`);}
 let durSet=store.get('dur',{});
 const seqOf=r=>seqOverrides[r.key]||r.seq||3;
 const okPt=p=>p&&isFinite(p.lat)&&isFinite(p.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180;
@@ -477,9 +479,11 @@ function prepRace(src,day,from){const r=Object.assign({},src,{day,from});r.key=d
   return r;}
 const geo=r=>!!(r&&r.P);
 let sheets=store.get('sheets',{});      // day -> {races:[...], updated, author}
-function rebuildRaces(){RACES.length=0;const days=new Set(BUILTIN.map(r=>r.day));Object.keys(sheets).forEach(d=>days.add(d));
+let dayAuto=store.get('dayAuto',{});window.IQraces=()=>RACES;
+function rebuildRaces(){RACES.length=0;const days=new Set(BUILTIN.map(r=>r.day));Object.keys(sheets).forEach(d=>days.add(d));Object.keys(dayAuto).forEach(d=>{if(dayAuto[d])days.add(d);});
   [...days].sort().forEach(d=>{const sh=sheets[d];
     if(sh&&Array.isArray(sh.races)&&sh.races.length)sh.races.filter(r=>r&&r.n&&r.gun).forEach(r=>RACES.push(prepRace(r,d,'sheet')));
+    else if(dayAuto[d]){try{detectDay(d).forEach(r=>RACES.push(prepRace(r,d,'auto')));}catch(e){}}
     else BUILTIN.filter(r=>r.day===d).forEach(r=>RACES.push(prepRace(r,d,'builtin')));});
   RACES.sort((a,b)=>a.day<b.day?-1:a.day>b.day?1:gunMs(a)-gunMs(b));}
 rebuildRaces();
@@ -607,8 +611,8 @@ let windVer=0, windDoc=null;
 const norm=v=>Math.round((((v%360)+360)%360)*10)/10;
 function setWind(key,v){if(v==null)delete windSet[key];else windSet[key]=norm(v);store.set('windSet',windSet);windVer++;cache.clear();
   if(windDoc&&canWrite)windDoc.set(Object.assign({},windSet)).catch(()=>{});allRender();refit();draw();}
-function estimateWind(t0,t1){const hist=new Float64Array(360),sp=new Float64Array(360);let tot=0;
-  dayTracks().forEach(tr=>{const r=tr.rs,i0=Math.max(0,ri(r,t0)),i1=Math.min(r.n-1,ri(r,t1));for(let i=i0;i<=i1;i++){if(!r.OK[i]||r.V[i]<2.5)continue;const b=Math.round(r.H[i])%360;hist[b]++;sp[b]+=r.V[i];tot++;}});
+function estimateWind(t0,t1,ts){const hist=new Float64Array(360),sp=new Float64Array(360);let tot=0;
+  (ts||dayTracks()).forEach(tr=>{const r=tr.rs,i0=Math.max(0,ri(r,t0)),i1=Math.min(r.n-1,ri(r,t1));for(let i=i0;i<=i1;i++){if(!r.OK[i]||r.V[i]<2.5)continue;const b=Math.round(r.H[i])%360;hist[b]++;sp[b]+=r.V[i];tot++;}});
   if(tot<300)return null;
   const sm=new Float64Array(360),ssp=new Float64Array(360);for(let b=0;b<360;b++){let a=0,v=0;for(let k=-6;k<=6;k++){a+=hist[(b+k+360)%360];v+=sp[(b+k+360)%360];}sm[b]=a;ssp[b]=v;}
   const dens=(c,h)=>{let a=0;for(let k=-h;k<=h;k++)a+=sm[((c+k)%360+360)%360];return a/(2*h+1);};
@@ -1014,7 +1018,12 @@ function renderTabs(){const el=$('tabs');el.innerHTML='';
     gs.forEach((g,i)=>{const o=document.createElement('option');o.value=g.id;o.textContent=`Group ${i+1} · ${fmtHM(g.t0)}–${fmtHM(g.t1)} · ${g.members.length} rider${g.members.length>1?'s':''}`;sel.appendChild(o);});
     sel.value=cg.id;sel.onchange=()=>{grp=sel.value;const rs=racesOfDay(day);selectRace(rs.length?rs[0]:null);};el.appendChild(sel);}
   const s=document.createElement('button');s.className='tab';s.textContent='Session';s.setAttribute('aria-pressed',!race);s.title='Whole day';s.onclick=()=>selectRace(null);el.appendChild(s);
-  const rs=racesOfDay(day);if(rs.length){const l=document.createElement('span');l.className='lab';l.style.marginLeft='8px';l.textContent='Races';el.appendChild(l);}
+  const rs=racesOfDay(day),noSheet=!(sheets[day]&&Array.isArray(sheets[day].races)&&sheets[day].races.length);
+  if(rs.length){const l=document.createElement('span');l.className='lab';l.style.marginLeft='8px';l.textContent=rs[0].from==='auto'?'Races · auto-detected':'Races';el.appendChild(l);}
+  if(noSheet&&dayTracks().length){const a=document.createElement('button');a.className='autoBtn';a.setAttribute('aria-pressed',!!dayAuto[day]);
+    a.textContent=dayAuto[day]?(rs.length?'⚡ Auto-detect races: on':'⚡ Auto-detect: no races found'):'⚡ Auto-detect racing scenario';
+    a.title='No coach sheet for this day: find starts, line (pin + committee), mark 1, mark 2 and race ends from the tracks. Check and correct in Setup.';
+    a.onclick=()=>setAuto(day,!dayAuto[day]);el.appendChild(a);}
   rs.forEach(r=>{const b=document.createElement('button');b.className='tab';b.textContent='R'+r.n;b.setAttribute('aria-pressed',r===race);b.setAttribute('aria-label','Race '+r.n);b.onclick=()=>selectRace(r);el.appendChild(b);});}
 /* ================= HOME ================= */
 let pageView='home';
@@ -1095,7 +1104,56 @@ function renderStrip(){const el=$('strip');
   $('wIn').addEventListener('change',e=>{const v=parseFloat(String(e.target.value).replace(',','.'));if(isFinite(v))setWind(key,v);});
   const wa=$('wAuto');if(wa)wa.onclick=()=>setWind(key,null);}
 /* end of race: coach's finish if logged, else detected from the tracks (riders come off the foil and stay slow), else +5:00 */
-function coachEnd(r){if(!r.end)return null;const e=Date.parse(`${r.day}T${r.end.length===5?r.end+':00':r.end}+01:00`),g=gunMs(r);return e>g+20000&&e<g+3600000?e:null;}
+/* ================= auto-detect racing scenario (no coach sheet) =================
+   start  = the moment most of the group switches together from pre-start to sustained upwind sailing
+   line   = through the riders at the gun, perpendicular to the wind; pin = left end, committee = right end (looking upwind)
+   mark 1 = median of each rider's most-upwind point before bearing away; mark 2 = median of the most-downwind point before turning up/stopping
+   end    = when the riders reach the bottom of the run (last of the main bunch) */
+const llOf=q=>{const lat=q.y/ky+O.lat;return {lat,lon:q.x/(Rm*Math.cos(rad(lat))*Math.PI/180)+O.lon};};
+const hmsOf=ms=>new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(ms);
+const med=a=>{const b=[...a].sort((x,y)=>x-y);return b.length?b[Math.floor((b.length-1)/2)]:null;};
+function detectGroup(ts){if(!ts.length)return [];const T0=Math.min(...ts.map(t=>t.tStart)),T1=Math.max(...ts.map(t=>t.tEnd)),N=Math.floor((T1-T0)/1000);
+  const D=estimateWind(T0,T1,ts);if(D==null||N<600)return [];const wb={};
+  const wAt=t=>{const b=Math.floor(t/600000);if(wb[b]==null){const c=b*600000+300000;let w=estimateWind(c-900000,c+900000,ts);if(w==null)w=D;else if(Math.abs(wrap(w-D))>90)w=(w+180)%360;wb[b]=w;}return wb[b];};
+  const frac=new Float32Array(N),need=Math.max(1,Math.ceil(ts.length*.5));
+  for(let k=0;k<N;k++){const t=T0+k*1000,W=wAt(t);let c=0,u=0;ts.forEach(tr=>{const rs=tr.rs,i=ri(rs,t);if(i<0||i>=rs.n||!rs.OK[i])return;const v=rs.V[i]*KN;if(v<4)return;c++;if(v>6&&twa(rs.H[i],W)<70)u++;});frac[k]=c>=need?u/c:0;}
+  const P=new Float64Array(N+1);for(let k=0;k<N;k++)P[k+1]=P[k]+frac[k];const avg=(a,b)=>(P[Math.min(N,b)]-P[Math.max(0,a)])/Math.max(1,Math.min(N,b)-Math.max(0,a));
+  const SM=k=>avg(k-2,k+3);const out=[];let k=60;
+  while(k<N-150){if(!(avg(k,k+90)>=.7&&avg(k-60,k)<=.4)){k++;continue;}
+    let s0=k;while(s0<k+90&&SM(s0)<.6)s0++;const g=T0+s0*1000,W=wAt(g),u={x:Math.sin(rad(W)),y:Math.cos(rad(W))},pv={x:u.y,y:-u.x};
+    const al=q=>q.x*u.x+q.y*u.y,cr=q=>q.x*pv.x+q.y*pv.y;const rnd=[],bot=[],fin=[];
+    ts.forEach(tr=>{const rs=tr.rs,at=t=>{const i=ri(rs,t);return i>=0&&i<rs.n&&rs.OK[i]?i:-1;};
+      let run=0,tDown=null;for(let t=g+60000;t<g+2400000;t+=1000){const i=at(t);if(i<0){run=0;continue;}if(rs.V[i]*KN>5&&twa(rs.H[i],W)>110){if(++run>=15){tDown=t-14000;break;}}else run=0;}
+      if(!tDown)return;let best=-1e9,bi=-1;for(let t=g;t<=tDown;t+=1000){const i=at(t);if(i<0)continue;const a=al({x:rs.X[i],y:rs.Y[i]});if(a>best){best=a;bi=i;}}
+      if(bi<0)return;rnd.push({x:rs.X[bi],y:rs.Y[bi]});
+      let up=0,slow=0,tEnd=Math.min(tr.tEnd,tDown+1800000);for(let t=tDown;t<tEnd;t+=1000){const i=at(t);if(i<0)continue;const v=rs.V[i]*KN;
+        if(v>5&&twa(rs.H[i],W)<80){if(++up>=15){tEnd=t-14000;break;}}else up=0;if(v<6){if(++slow>=20){tEnd=t-19000;break;}}else slow=0;}
+      let lo=1e9,li=-1,lt=null;for(let t=tDown;t<=tEnd;t+=1000){const i=at(t);if(i<0)continue;const a=al({x:rs.X[i],y:rs.Y[i]});if(a<lo){lo=a;li=i;lt=t;}}
+      if(li>=0&&lt-tDown>30000){bot.push({x:rs.X[li],y:rs.Y[li]});fin.push(lt);}});
+    if(rnd.length<need){k=s0+60;continue;}
+    const M={x:med(rnd.map(q=>q.x)),y:med(rnd.map(q=>q.y))};
+    if(al(M)-0<-1e8){k=s0+60;continue;}
+    // start line from the riders around the gun
+    const A=[],C=[];ts.forEach(tr=>{const rs=tr.rs;for(let t=g-4000;t<=g+2000;t+=2000){const i=ri(rs,t);if(i<0||i>=rs.n||!rs.OK[i])continue;const q={x:rs.X[i],y:rs.Y[i]};C.push(cr(q));A.push(al(q));}});
+    if(!A.length||al(M)-Math.max(...A)<150){k=s0+60;continue;}
+    {const la0=Math.max(...A);let near=0;ts.forEach(tr=>{const rs=tr.rs;let c=0,n=0;for(let t=g-120000;t<=g-20000;t+=5000){const i=ri(rs,t);if(i<0||i>=rs.n||!rs.OK[i])continue;n++;if(Math.abs(al({x:rs.X[i],y:rs.Y[i]})-la0)<250)c++;}if(n&&c/n>=.6)near++;});
+     if(near<need){k=s0+60;continue;}}
+    const la=Math.max(...A)+5;let c0=Math.min(...C)-10,c1=Math.max(...C)+10;if(c1-c0<60){const m=(c0+c1)/2;c0=m-30;c1=m+30;}
+    const pt=(a,c)=>({x:u.x*a+pv.x*c,y:u.y*a+pv.y*c});
+    const fs=fin.sort((a,b)=>a-b),fm=med(fs),last=fs.length?Math.max(...fs.filter(f=>f<=fm+300000)):null;
+    const r={n:0,tg:g,gun:hmsOf(g),seq:3,pin:llOf(pt(la,c0)),cmt:llOf(pt(la,c1)),reach:llOf(M),auto:true};
+    if(bot.length>=need){r.mark2=llOf({x:med(bot.map(q=>q.x)),y:med(bot.map(q=>q.y))});}
+    if(last){r.tend=last+20000;r.end=hmsOf(r.tend);}
+    out.push(r);k=Math.floor(((r.tend||g+300000)-T0)/1000)+60;}
+  return out;}
+function detectDay(d){return memo('auto|'+d+'|'+tracks.filter(t=>t.day===d).map(t=>t.id).join(',')+'|'+hideVer,()=>{
+  const all=[];groupsOf(d).forEach(g=>detectGroup(g.members).forEach(r=>all.push(r)));all.sort((a,b)=>a.tg-b.tg).forEach((r,i)=>r.n=i+1);return all;});}
+let autoSig='';function syncAuto(){const sig=Object.keys(dayAuto).filter(d=>dayAuto[d]).map(d=>d+':'+tracks.filter(t=>t.day===d).map(t=>t.id).join(',')).join('|')+'|'+hideVer;
+  if(sig===autoSig)return;autoSig=sig;rebuildRaces();const k=race&&race.key;race=k?RACES.find(r=>r.key===k)||null:null;}
+async function setAuto(d,on){dayAuto[d]=on;if(!on)delete dayAuto[d];store.set('dayAuto',dayAuto);autoSig='';cache.clear();syncAuto();
+  const rs=racesOfDay(d);selectRace(on&&rs.length?rs[0]:null);
+  if(logMode==='db'&&canWrite){try{await dbRef.doc('days/'+d).set({hide:dayHide[d]||[],auto:!!on});}catch(e){}}}
+function coachEnd(r){if(r.tend)return r.tend;if(!r.end)return null;const e=Date.parse(`${r.day}T${r.end.length===5?r.end+':00':r.end}+01:00`),g=gunMs(r);return e>g+20000&&e<g+3600000?e:null;}
 function detectEnd(r){return memo('ae|'+r.key+'|'+gunMs(r)+'|'+tracks.filter(t=>t.day===r.day).map(t=>t.id).join(','),()=>{
   const g=gunMs(r),nx=RACES.filter(x=>x.day===r.day&&gunMs(x)>g).map(x=>gunMs(x)-seqOf(x)*60000-30000),cap=Math.min(g+3600000,...nx);
   const stops=[];tracks.filter(t=>t.day===r.day).forEach(tr=>{const rs=tr.rs;let slow=0;
@@ -1315,7 +1373,8 @@ async function initLog(){
   try{db.collection('tracks').onSnapshot(onTracksSnap,()=>{});}catch(e){}
   try{db.collection('sheets').onSnapshot(sn=>{const nw={};sn.docs.forEach(d=>{const v=d.data();if(v&&Array.isArray(v.races))nw[d.id]=v;});
       if(JSON.stringify(nw)!==JSON.stringify(sheets)){sheets=nw;store.set('sheets',sheets);rebuildRaces();const k=race&&race.key;race=k?RACES.find(r=>r.key===k)||null:null;if(autoR1&&!race&&pageView==='analysis'){const rs=racesOfDay(day);if(rs.length){selectRace(rs[0]);return;}}cache.clear();allRender();refit();draw();}},()=>{});}catch(e){}
-  try{db.collection('days').onSnapshot(sn=>{const nw={};sn.docs.forEach(d=>{const v=d.data();if(v&&Array.isArray(v.hide))nw[d.id]=v.hide;});
+  try{db.collection('days').onSnapshot(sn=>{const nw={},na={};sn.docs.forEach(d=>{const v=d.data();if(v&&Array.isArray(v.hide))nw[d.id]=v.hide;if(v&&v.auto)na[d.id]=true;});
+      if(JSON.stringify(na)!==JSON.stringify(dayAuto)){dayAuto=na;store.set('dayAuto',dayAuto);autoSig='';cache.clear();allRender();draw();}
       if(JSON.stringify(nw)!==JSON.stringify(dayHide)){dayHide=nw;store.set('dayHide',dayHide);hideVer++;cache.clear();allRender();draw();}},()=>{});}catch(e){}
   try{windDoc=db.doc('config/wind');windDoc.onSnapshot(sn=>{if(sn.exists){const d=sn.data()||{};const nw={};Object.keys(d).forEach(k=>{if(typeof d[k]==='number')nw[k]=d[k];});
       if(JSON.stringify(nw)!==JSON.stringify(windSet)){windSet=nw;store.set('windSet',windSet);windVer++;cache.clear();allRender();draw();}}
@@ -1488,7 +1547,7 @@ $('seqSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 $('theme').onclick=()=>{root.dataset.theme=isDark()?'light':'dark';store.set('theme',root.dataset.theme);$('theme').textContent=isDark()?'☀':'☾';allRender();draw();};
 $('theme').textContent=isDark()?'☀':'☾';
 
-function allRender(){if(pageView==='home'){renderHome();renderDays();return;}const nm=allMans().length;$('cMan').textContent=nm?'('+nm+')':'';renderDays();renderTabs();renderStrip();renderTiles();renderList();renderLive();renderClock();renderRange();drawSpeed();renderPanel();renderMini();if(panel!=='log')renderLogForm();}
+function allRender(){syncAuto();if(pageView==='home'){renderHome();renderDays();return;}const nm=allMans().length;$('cMan').textContent=nm?'('+nm+')':'';renderDays();renderTabs();renderStrip();renderTiles();renderList();renderLive();renderClock();renderRange();drawSpeed();renderPanel();renderMini();if(panel!=='log')renderLogForm();}
 function renderHud(){const H=$('hud'),ft=follow&&visTracks().find(x=>x.id===follow);if(!ft){H.hidden=true;return;}H.hidden=false;const t=curT(),st=steady(ft,t),h=posAt(ft,t);
   $('hudDot').style.background=ft.color;$('hudDot').style.color=ft.color;$('hudName').textContent=ft.name;
   if(!st||!h){['hudSpd','hudTwa','hudVmg','hudCog','hudDist'].forEach(k=>$(k).textContent='—');$('hudFoil').textContent='';return;}
@@ -1593,7 +1652,7 @@ async function shareRename(tr,v){try{await dbRef.collection('tracks').doc(tr.id.
 async function shareDelete(tr){try{await dbRef.collection('tracks').doc(tr.id.slice(3)).delete();}catch(e){$('loadMsg').textContent='Track not deleted.';}}
 let daysDoc=null;
 async function setHidden(tr,on){const list=new Set(dayHide[tr.day]||[]);on?list.add(tr.id):list.delete(tr.id);dayHide[tr.day]=[...list];store.set('dayHide',dayHide);hideVer++;cache.clear();allRender();refit();draw();
-  if(logMode==='db'&&canWrite){try{await dbRef.doc('days/'+tr.day).set({hide:dayHide[tr.day]});}catch(e){}}}
+  if(logMode==='db'&&canWrite){try{await dbRef.doc('days/'+tr.day).set({hide:dayHide[tr.day],auto:!!dayAuto[tr.day]});}catch(e){}}}
 async function loadFiles(files){const msgs=[];let added=0,lastDay=null,sharedN=0;const shareOn=logMode==='db'&&canWrite;
   for(const f of files){try{const {name,pts}=/\.vkx$/i.test(f.name)?parseVKX(await f.arrayBuffer(),f.name):/\.(csv|txt)$/i.test(f.name)?parseCSV(await f.text(),f.name):parseFile(await f.text(),f.name);const tr=addTrack(name,pts,{color:COLORS[tracks.length%COLORS.length]});if(!tr)throw new Error('too few points');
     const ex=tracks.find(t=>sameTrack(t,tr));if(ex){msgs.push(f.name+': already loaded as “'+ex.name+'”');lastDay=tr.day;continue;}
