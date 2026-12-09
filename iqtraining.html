@@ -115,6 +115,7 @@ body.rider #goSetup,body.rider [data-p="setup"],body.rider #hNew,body.rider .coa
 .leg h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.leg h2 .legGo{margin-left:auto;font-size:13px}
 #askQ{width:100%;box-sizing:border-box;border-radius:12px;padding:10px;font:inherit;background:var(--panel);color:var(--fg);border:1px solid var(--line)}
 .autoBtn{margin-left:10px;border:1.5px dashed var(--accent);color:var(--accent);font-weight:700;border-radius:12px;padding:6px 12px;background:transparent}
+.autoBtn:disabled{opacity:.4;cursor:not-allowed;border-color:var(--muted);color:var(--muted)}
 .autoBtn[aria-pressed=true]{border-style:solid;background:color-mix(in srgb,var(--accent) 15%,transparent)}
 .durbox{display:inline-flex;align-items:center;gap:4px;font-size:11px;opacity:.8}
 .durbox .lab{font-size:9px}
@@ -1045,7 +1046,10 @@ function renderTabs(){const el=$('tabs');el.innerHTML='';
     a.textContent=dayAuto[day]?(rs.length?'⚡ Auto-detect races: on':'⚡ Auto-detect: no races found'):'⚡ Auto-detect racing scenario';
     a.title='No coach sheet for this day: find starts, line (pin + committee), mark 1, mark 2 and race ends from the tracks. Check and correct in Setup.';
     a.onclick=()=>setAuto(day,!dayAuto[day]);el.appendChild(a);}
-  rs.forEach(r=>{const b=document.createElement('button');b.className='tab';b.textContent='R'+r.n;b.setAttribute('aria-pressed',r===race);b.setAttribute('aria-label','Race '+r.n);b.onclick=()=>selectRace(r);el.appendChild(b);});}
+  rs.forEach(r=>{const b=document.createElement('button');b.className='tab';b.textContent='R'+r.n;b.setAttribute('aria-pressed',r===race);b.setAttribute('aria-label','Race '+r.n);b.onclick=()=>selectRace(r);el.appendChild(b);});
+  if(!noSheet&&dayTracks().length){const a=document.createElement('button');a.className='autoBtn';a.disabled=true;a.textContent='⚡ Auto-detect racing scenario';
+    a.title='Not needed: this event has the coach log with the races';el.appendChild(a);const n=document.createElement('span');n.className='note';n.style.marginLeft='6px';n.textContent='Coach log available';el.appendChild(n);}
+}
 /* ================= HOME ================= */
 let pageView='home';
 function showView(v){pageView=v;$('home').hidden=v!=='home';$('analysis').hidden=v!=='analysis';$('goHome').hidden=v==='home';
