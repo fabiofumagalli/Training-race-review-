@@ -14,10 +14,18 @@ function init(){
 }
 async function setUser(u){IQ.user=u||null;IQ.profile=null;IQ.role=null;IQ.ok=false;IQ.db=null;if(!u)return;
   let p=null;for(let i=0;i<3&&!p;i++){const {data}=await IQ.sb.from('profiles').select('*').eq('id',u.id).maybeSingle();p=data;if(!p)await new Promise(r=>setTimeout(r,600));}
-  IQ.profile=p;IQ.role=p?p.role:null;IQ.ok=!!p&&p.role!=='blocked';if(IQ.ok)IQ.db=makeDb(IQ.sb);}
+  IQ.profile=p;IQ.role=p?p.role:null;IQ.ok=!!p&&p.role!=='blocked';
+  // teams are on when the database has the "team" column (supabase/teams.sql)
+  IQ.teams=!!p&&Object.prototype.hasOwnProperty.call(p,'team');IQ.myTeam=p&&p.team||null;
+  if(IQ.teams&&p.role==='admin'){let v=null;try{v=localStorage.getItem('iq-viewteam');}catch(e){}IQ.viewTeam=v||null;}else IQ.viewTeam=IQ.myTeam;
+  if(IQ.ok)IQ.db=makeDb(IQ.sb);}
 
 /* small document store on table "docs" (coll,id,data) with the shape the pages already use */
 function makeDb(sb){
+  const T=IQ.teams?IQ.viewTeam:null,TP=T?T+'|':'';               // documents of another team never collide: ids are prefixed
+  const fid=id=>TP+id, uid=id=>TP&&id.startsWith(TP)?id.slice(TP.length):id;
+  const scope=q=>!IQ.teams?q:T?q.eq('team',T):q.is('team',null);
+  const row=o=>IQ.teams&&IQ.role==='admin'?Object.assign(o,{team:T}):o;
   const snapDoc=(id,data)=>({id,exists:data!=null,data:()=>data==null?undefined:data,metadata:{fromCache:false,hasPendingWrites:false}});
   const listeners={};
   function watch(coll,fn){
@@ -26,26 +34,32 @@ function makeDb(sb){
     listeners[coll].add(fn);return ()=>listeners[coll].delete(fn);}
   function debounce(f,ms){let t=null;return ()=>{clearTimeout(t);t=setTimeout(f,ms);};}
   function D(coll,id){return {id,path:coll+'/'+id,
-    async get(){const {data,error}=await sb.from('docs').select('data').eq('coll',coll).eq('id',id).maybeSingle();if(error)throw {code:'unavailable',message:error.message};return snapDoc(id,data?data.data:null);},
-    async set(obj){const {error}=await sb.from('docs').upsert({coll,id,data:obj},{onConflict:'coll,id'});if(error)throw {code:/row-level|permission|policy/i.test(error.message)?'invalid_argument':'unavailable',message:error.message};},
+    async get(){const {data,error}=await scope(sb.from('docs').select('data').eq('coll',coll).eq('id',fid(id))).maybeSingle();if(error)throw {code:'unavailable',message:error.message};return snapDoc(id,data?data.data:null);},
+    async set(obj){const {error}=await sb.from('docs').upsert(row({coll,id:fid(id),data:obj}),{onConflict:'coll,id'});if(error)throw {code:/row-level|permission|policy/i.test(error.message)?'invalid_argument':'unavailable',message:error.message};},
     async update(patch){const cur=await this.get();if(!cur.exists)throw {code:'invalid_argument',message:'missing'};await this.set(Object.assign({},cur.data(),patch));},
-    async delete(){const {error}=await sb.from('docs').delete().eq('coll',coll).eq('id',id);if(error)throw {code:'invalid_argument',message:error.message};},
+    async delete(){const {error}=await scope(sb.from('docs').delete().eq('coll',coll).eq('id',fid(id)));if(error)throw {code:'invalid_argument',message:error.message};},
     onSnapshot(next,err){const load=async()=>{try{next(await this.get());}catch(e){err&&err(e);}};load();const un=watch(coll,debounce(load,400));const iv=setInterval(load,60000);return ()=>{un();clearInterval(iv);};}};}
   function Q(coll){return {path:coll,orderBy(){return this;},limit(){return this;},where(){return this;},
     doc(id){return D(coll,id||((crypto.randomUUID&&crypto.randomUUID())||(Date.now().toString(36)+Math.random().toString(36).slice(2))));},
     async add(obj){const d=this.doc();await d.set(obj);return d;},
-    async get(){const {data,error}=await sb.from('docs').select('id,data').eq('coll',coll);if(error)throw {code:'unavailable',message:error.message};const docs=(data||[]).map(r=>snapDoc(r.id,r.data));return {docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false}};},
+    async get(){const {data,error}=await scope(sb.from('docs').select('id,data').eq('coll',coll));if(error)throw {code:'unavailable',message:error.message};const docs=(data||[]).map(r=>snapDoc(uid(r.id),r.data));return {docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false}};},
     onSnapshot(next,err){const load=async()=>{try{next(await this.get());}catch(e){err&&err(e);}};load();const un=watch(coll,debounce(load,500));const iv=setInterval(load,60000);return ()=>{un();clearInterval(iv);};}};}
   return {collection:Q,doc(path){const a=path.split('/');return D(a[0],a.slice(1).join('/'));}};
 }
 
 IQ.signIn=async(email,password)=>{const {error}=await IQ.sb.auth.signInWithPassword({email,password});if(error)throw error;};
-IQ.signUp=async(email,password,name)=>{const {data,error}=await IQ.sb.auth.signUp({email,password,options:{data:{name}}});if(error)throw error;return !!(data&&data.session);};
+IQ.joinCode=(()=>{try{const j=new URLSearchParams(location.search).get('join');if(j)localStorage.setItem('iq-join',j);return j||localStorage.getItem('iq-join')||'';}catch(e){return '';}})();
+IQ.signUp=async(email,password,name)=>{const {data,error}=await IQ.sb.auth.signUp({email,password,options:{data:{name,join:IQ.joinCode||''}}});if(error)throw error;return !!(data&&data.session);};
 IQ.signOut=async()=>{await IQ.sb.auth.signOut();location.reload();};
 IQ.isStaff=()=>IQ.role==='admin'||IQ.role==='coach';
 IQ.profiles=async ids=>{const out={};if(!ids.length)return out;const {data}=await IQ.sb.from('profiles').select('id,name').in('id',ids);(data||[]).forEach(p=>out[p.id]={name:p.name||''});return out;};
 IQ.team=async()=>{const {data}=await IQ.sb.from('profiles').select('*').order('created_at');return data||[];};
 IQ.setRole=async(id,role)=>{const {error}=await IQ.sb.from('profiles').update({role}).eq('id',id);if(error)throw error;};
+IQ.setTeam=async(id,team)=>{const {error}=await IQ.sb.from('profiles').update({team:team||null}).eq('id',id);if(error)throw error;};
+IQ.teamList=async()=>{const {data,error}=await IQ.sb.from('teams').select('*').order('created_at');if(error)throw error;return data||[];};
+IQ.addTeam=async name=>{const code=(name.toLowerCase().replace(/[^a-z0-9]+/g,'').slice(0,8)||'team')+'-'+Math.random().toString(36).slice(2,8);
+  const {error}=await IQ.sb.from('teams').insert({name,code});if(error)throw error;return code;};
+IQ.setViewTeam=t=>{try{t?localStorage.setItem('iq-viewteam',t):localStorage.removeItem('iq-viewteam');}catch(e){}location.reload();};
 IQ.setName=async name=>{const {error}=await IQ.sb.from('profiles').update({name}).eq('id',IQ.user.id);if(error)throw error;};
 
 /* sign-in box: IQ.mountAuth(container, lang) */

@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>IQtraining</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="team.js?v=4"></script>
+<script src="team.js?v=5"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600&family=Public+Sans:wght@400;500;600;700&display=swap">
 <style>
 :root,[data-theme="dark"]{
@@ -407,7 +407,11 @@ tbody tr.sel{background:color-mix(in srgb,var(--accent) 16%,transparent)}
       <h2>Team <small>admin only · roles</small></h2>
       <div class="note">Admin: everything. Coach: events, sheets, log, delete any track. Rider: loads own tracks, writes the log. Blocked: no access.</div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px"><button id="blockAll" class="danger">⛔ Block everyone except me</button><span class="note" id="blockMsg"></span></div>
-      <div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Since</th></tr></thead><tbody id="teamRows"></tbody></table></div>
+      <div id="teamsBox" hidden style="margin:8px 0 12px;padding:12px;border:1px solid var(--line);border-radius:14px">
+        <div class="bar"><span class="lab">Teams</span><input id="newTeam" placeholder="New team, e.g. Lanzarote" style="max-width:220px"><button id="addTeam">Create team</button><span class="note" id="teamMsg"></span></div>
+        <div id="teamLinks" class="note" style="margin-top:8px;line-height:1.7"></div>
+        <div class="note">Each team sees only its own events, tracks and coach log; you (admin) see every team with the switcher at the top. New athletes join a team by signing up with its link; without a link they go to the main team.</div></div>
+      <div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th class="teamCol" hidden>Team</th><th>Since</th></tr></thead><tbody id="teamRows"></tbody></table></div>
       <div class="bar"><button id="impPub">Move the published tracks into the team database</button><span class="note" id="impMsg">Copies the 14, 15 and 17 Nov tracks into the private database, so they can be removed from the public site.</span></div>
     </div>
     <div class="card">
@@ -1576,9 +1580,20 @@ function renderEvent(){$('evDel').hidden=!(window.IQ&&IQ.ok&&IQ.isStaff());$('ev
   $('evWhere').textContent=logMode==='db'?'shared with the team':'sign in to share it';}
 async function renderTeam(){const c=$('teamCard');if(!(window.IQ&&IQ.role==='admin')){c.hidden=true;return;}c.hidden=false;
   const tb=$('teamRows');const list=await IQ.team();tb.innerHTML='';
-  list.forEach(p=>{const tr=document.createElement('tr');tr.innerHTML=`<td></td><td></td><td><select><option>admin</option><option>coach</option><option>rider</option><option>blocked</option></select></td><td>${new Date(p.created_at).toLocaleDateString('en-GB')}</td>`;
+  let teams=[];if(IQ.teams){try{teams=await IQ.teamList();}catch(e){}}
+  $('teamsBox').hidden=!IQ.teams;document.querySelectorAll('.teamCol').forEach(x=>x.hidden=!IQ.teams);
+  if(IQ.teams){const base=location.origin+location.pathname;
+    $('teamLinks').innerHTML=teams.length?teams.map(t=>`<div><b>${esc(t.name)}</b> · join link: <code>${esc(base+'?join='+t.code)}</code> <button class="cpy" data-l="${esc(base+'?join='+t.code)}">Copy</button></div>`).join(''):'No teams yet: everyone is in the main team.';
+    $('teamLinks').querySelectorAll('.cpy').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.l);b.textContent='Copied ✓';}catch(e){b.textContent='Copy failed';}});
+    $('addTeam').onclick=async()=>{const n=$('newTeam').value.trim();if(!n)return;try{await IQ.addTeam(n);$('newTeam').value='';$('teamMsg').textContent='Team created ✓';renderTeam();renderTeamSwitch();}catch(e){$('teamMsg').textContent='Not created: '+(e.message||e);}};}
+  list.forEach(p=>{const tr=document.createElement('tr');tr.innerHTML=`<td></td><td></td><td><select><option>admin</option><option>coach</option><option>rider</option><option>blocked</option></select></td><td class="teamCol"${IQ.teams?'':' hidden'}><select class="tsel"><option value="">Main</option>${teams.map(t=>`<option>${esc(t.name)}</option>`).join('')}</select></td><td>${new Date(p.created_at).toLocaleDateString('en-GB')}</td>`;
     tr.children[0].textContent=p.name||'';tr.children[1].textContent=p.email||'';const sel=tr.querySelector('select');sel.value=p.role;sel.disabled=p.id===IQ.user.id;
+    const ts=tr.querySelector('.tsel');ts.value=p.team||'';ts.disabled=p.id===IQ.user.id;ts.onchange=async()=>{try{await IQ.setTeam(p.id,ts.value);p.team=ts.value||null;}catch(e){alertMsg('Team not changed: '+(e.message||e));ts.value=p.team||'';}};
     sel.onchange=async()=>{try{await IQ.setRole(p.id,sel.value);}catch(e){alertMsg('Role not changed: '+(e.message||e));sel.value=p.role;}};tb.appendChild(tr);});}
+async function renderTeamSwitch(){if(!(window.IQ&&IQ.teams&&IQ.role==='admin'))return;let teams=[];try{teams=await IQ.teamList();}catch(e){}
+  let el=$('teamSwitch');if(!teams.length){if(el)el.remove();return;}
+  if(!el){el=document.createElement('select');el.id='teamSwitch';el.className='coachhd';el.title='Team you are looking at';$('goHome').after(el);el.onchange=()=>IQ.setViewTeam(el.value);}
+  el.innerHTML=`<option value="">Team: Main</option>`+teams.map(t=>`<option value="${esc(t.name)}">Team: ${esc(t.name)}</option>`).join('');el.value=IQ.viewTeam||'';}
 $('blockAll').onclick=async e=>{const b=e.currentTarget;if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Tap again to block everyone';setTimeout(()=>{b.dataset.armed='';b.textContent='⛔ Block everyone except me';},4000);return;}
   b.disabled=true;const list=(await IQ.team()).filter(p=>p.id!==IQ.user.id&&p.role!=='blocked');let n=0,err=0;
   for(const p of list){try{await IQ.setRole(p.id,'blocked');n++;}catch(_){err++;}}
@@ -1779,7 +1794,7 @@ rel=race?-30:0;lastFit=race?'start':'all';
   const realStaff=IQ.isStaff();let pv=false;try{pv=sessionStorage.getItem('iq-preview')==='rider';}catch(e){}
   if(realStaff){const b=$('asRider');b.hidden=false;if(pv){IQ.isStaff=()=>false;IQ.role='rider';b.textContent='✕ Exit rider view';b.style.borderColor='var(--warn)';const bar=document.createElement('div');bar.className='status';bar.textContent='Rider view: this is what a rider sees. Coach and admin tools are hidden.';document.querySelector('.wrap').insertBefore(bar,document.querySelector('.wrap').children[1]);}
     b.onclick=()=>{try{pv?sessionStorage.removeItem('iq-preview'):sessionStorage.setItem('iq-preview','rider');}catch(e){}location.reload();};}
-  if(!IQ.isStaff()){document.body.classList.add('rider');}routeHash();loadPublished();initLog();
+  if(!IQ.isStaff()){document.body.classList.add('rider');}routeHash();loadPublished();initLog();renderTeamSwitch();
   // riders land straight on the latest event: Race 1 if the coach logged races, otherwise the session
   if(!IQ.isStaff()&&!location.hash){autoR1=true;let tries=0;const go=()=>{const days=[...new Set([...tracks.map(t=>t.day),...Object.keys(sheets||{})])].filter(Boolean).sort();
       if(days.length&&tries>=3){if(pageView==='home'&&!location.hash)openDay(days[days.length-1]);setTimeout(()=>autoR1=false,8000);return;}if(++tries<40)setTimeout(go,300);};go();}
