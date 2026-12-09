@@ -111,6 +111,9 @@ body.rider #goSetup,body.rider [data-p="setup"],body.rider #hNew,body.rider .coa
 .windbox input{width:66px;font-family:var(--num);font-size:16px;text-align:center}
 .windbox button{min-height:28px;padding:2px 9px;font-size:12px}
 #blockAll{border-color:#ef4444;color:#ef4444;font-weight:700}
+.tips ul{margin:0;padding-left:18px;line-height:1.55}.tips li{margin:4px 0}
+.leg h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.leg h2 .legGo{margin-left:auto;font-size:13px}
+#askQ{width:100%;box-sizing:border-box;border-radius:12px;padding:10px;font:inherit;background:var(--panel);color:var(--fg);border:1px solid var(--line)}
 .autoBtn{margin-left:10px;border:1.5px dashed var(--accent);color:var(--accent);font-weight:700;border-radius:12px;padding:6px 12px;background:transparent}
 .autoBtn[aria-pressed=true]{border-style:solid;background:color-mix(in srgb,var(--accent) 15%,transparent)}
 .durbox{display:inline-flex;align-items:center;gap:4px;font-size:11px;opacity:.8}
@@ -321,6 +324,7 @@ tbody tr.sel{background:color-mix(in srgb,var(--accent) 16%,transparent)}
 
   <div class="ptabs" role="tablist" id="ptabs">
     <button role="tab" data-p="man" aria-selected="true">Manoeuvres<span class="cnt" id="cMan"></span></button>
+    <button role="tab" data-p="legs">Legs</button>
     <button role="tab" data-p="spd">Speed</button>
     <button role="tab" data-p="pol">Polar</button>
     <button role="tab" data-p="start">Race</button>
@@ -345,6 +349,19 @@ tbody tr.sel{background:color-mix(in srgb,var(--accent) 16%,transparent)}
       <table><thead><tr><th>Athlete</th><th>When</th><th>Type</th><th class="num">Entry</th><th class="num">Min</th><th class="num">Exit</th><th class="num">Kept</th><th class="num">Recovery</th><th class="num">Turn</th><th class="num">Made good · 20 s</th><th>Foiling</th><th></th></tr></thead>
       <tbody id="mRows"></tbody></table>
     </div>
+  </section>
+
+  <section class="panel" id="p-legs" role="tabpanel" hidden>
+    <div class="bar"><span class="lab">Show</span><div class="seg" id="legSeg"><button data-v="all">All legs</button><button data-v="up">Upwind</button><button data-v="dn">Downwind</button></div>
+      <span class="note" id="legWind"></span></div>
+    <div class="card" id="legSum"></div>
+    <div class="card"><h2>Analysis <small>automatic, from the numbers below</small></h2><div id="legTips" class="tips"></div></div>
+    <div class="card" id="askCard"><h2>Ask Claude <small>about this session</small></h2>
+      <textarea id="askQ" rows="3" placeholder="e.g. Why am I slower than Roger upwind? What should I work on downwind?"></textarea>
+      <div class="bar" style="margin-top:8px"><button id="askGo" class="primary">🤖 Ask Claude</button><button id="askCopy">Copy data</button><span class="note" id="askMsg"></span></div>
+      <div class="note">Opens Claude with your question and the numbers of this session (legs, speed, VMG, TWA, manoeuvres). Nothing is sent until you press send there.</div></div>
+    <div id="legList"></div>
+    <div class="note">A leg is a stretch of at least 90 s sailed upwind (TWA under 80°) or downwind (TWA over 100°); tacks and gybes inside it do not break it. Legs sailed at the same time by several athletes are compared together. VMG = metres made good towards (upwind) or away from (downwind) the wind, divided by the time. The wind is the coach’s if entered, otherwise estimated from the tracks: enter it for reliable numbers.</div>
   </section>
 
   <section class="panel" id="p-spd" role="tabpanel" hidden>
@@ -1286,6 +1303,83 @@ function drawManChart(list){const c=$('mvChart'),g=c.getContext('2d'),d=devicePi
 }
 
 /* ---- speed ---- */
+/* ================= LEGS: upwind / downwind stretches, compared across athletes ================= */
+let legFilter='all';
+function legsOf(tr){const w=win();return memo('lg|'+tr.id+'|'+w.t0+'|'+w.t1+'|'+windVer+'|'+foilThr,()=>{
+  const rs=tr.rs,i0=Math.max(0,ri(rs,w.t0)),i1=Math.min(rs.n-1,ri(rs,w.t1)),cls=new Int8Array(rs.n);
+  for(let i=i0;i<=i1;i++){if(!rs.OK[i]||rs.V[i]*KN<4)continue;const a=twa(rs.H[i],windAt(rs.t0+i*1000));cls[i]=a<80?1:a>100?-1:0;}
+  const out=[];let st=-1,c=0,gap=0,last=-1;
+  const seg=[];const close=()=>{if(c&&last-st>=20)seg.push([st,last,c]);c=0;};
+  for(let i=i0;i<=i1;i++){const k=cls[i];
+    if(k&&k===c){last=i;gap=0;continue;}
+    if(k&&k!==c){if(c){const run=(()=>{let n=0;for(let j=i;j<=Math.min(i1,i+14);j++)if(cls[j]===k)n++;return n;})();if(run<10){gap++;if(gap>25){close();}continue;}close();}c=k;st=i;last=i;gap=0;continue;}
+    if(c){gap++;if(gap>25)close();}}
+  close();
+  // merge stretches of the same kind split by a short bear-away / luff (< 45 s), then keep legs of 90 s or more that really made ground
+  const M=[];seg.forEach(x=>{const l=M[M.length-1];if(l&&l[2]===x[2]&&x[0]-l[1]<=45)l[1]=x[1];else M.push(x.slice());});
+  M.forEach(([a,b,k])=>{if(b-a<90)return;const L=legStats(tr,a,b,k);if(L.made>=150)out.push(L);});
+  return out;});}
+function legStats(tr,a,b,c){const rs=tr.rs,W=windAt(rs.t0+((a+b)>>1)*1000),ax=c>0?W:W+180,u={x:Math.sin(rad(ax)),y:Math.cos(rad(ax))};
+  let n=0,sv=0,sa=0,foil=0,dist=0,port=0,stb=0,pv=0,pn=0,sbv=0,sbn=0,man=0,lastSide=0,sideRun=0;
+  for(let i=a;i<=b;i++){if(!rs.OK[i])continue;if(i>a&&rs.OK[i-1])dist+=Math.hypot(rs.X[i]-rs.X[i-1],rs.Y[i]-rs.Y[i-1]);
+    const v=rs.V[i]*KN;if(v<4)continue;const s=wrap(rs.H[i]-windAt(rs.t0+i*1000)),ta=Math.abs(s);n++;sv+=v;sa+=ta;if(v>=foilThr)foil++;
+    const vm=v*Math.cos(rad(rs.H[i]-ax));const side=s>0?1:-1;if(side>0){port++;pv+=vm;pn++;}else{stb++;sbv+=vm;sbn++;}
+    if(side!==lastSide){sideRun++;if(sideRun>=6){if(lastSide!==0)man++;lastSide=side;sideRun=0;}}else sideRun=0;}
+  const made=(rs.X[b]-rs.X[a])*u.x+(rs.Y[b]-rs.Y[a])*u.y,dur=(b-a);
+  return {tr,type:c>0?'up':'dn',t0:rs.t0+a*1000,t1:rs.t0+b*1000,dur,dist,made,vmg:made/dur*KN,avg:n?sv/n:null,twa:n?sa/n:null,foil:n?foil/n:null,
+    man,vmgP:pn?pv/pn:null,vmgS:sbn?sbv/sbn:null,shP:port+stb?port/(port+stb):null,wind:W};}
+function legGroups(){const all=[];visTracks().forEach(tr=>legsOf(tr).forEach(l=>all.push(l)));all.sort((x,y)=>x.t0-y.t0);
+  const G=[];all.forEach(l=>{const g=G.find(g=>g.type===l.type&&Math.min(g.t1,l.t1)-Math.max(g.t0,l.t0)>=.5*Math.min(g.t1-g.t0,l.t1-l.t0)&&!g.legs.some(x=>x.tr===l.tr));
+    if(g){g.legs.push(l);g.t0=Math.min(g.t0,l.t0);g.t1=Math.max(g.t1,l.t1);}else G.push({type:l.type,t0:l.t0,t1:l.t1,legs:[l]});});
+  G.sort((a,b)=>a.t0-b.t0).forEach((g,i)=>{g.n=i+1;g.legs.sort((a,b)=>b.vmg-a.vmg);});return G;}
+function riderSummary(G){const m=new Map();visTracks().forEach(tr=>m.set(tr,{tr,up:[],dn:[]}));G.forEach(g=>g.legs.forEach(l=>m.get(l.tr)[l.type].push(l)));
+  const agg=a=>{if(!a.length)return null;const T=a.reduce((s,l)=>s+l.dur,0),w=f=>a.reduce((s,l)=>s+(l[f]??0)*l.dur,0)/T;return {n:a.length,time:T,vmg:a.reduce((s,l)=>s+l.made,0)/T*KN,avg:w('avg'),twa:w('twa'),foil:w('foil'),manPerMin:a.reduce((s,l)=>s+l.man,0)/(T/60)};};
+  return [...m.values()].map(r=>({tr:r.tr,up:agg(r.up),dn:agg(r.dn)}));}
+function legTips(G,S){const tips=[];const best=(k,f)=>{const v=S.filter(r=>r[k]&&r[k][f]!=null);return v.length?v.reduce((a,b)=>b[k][f]>a[k][f]?b:a):null;};
+  ['up','dn'].forEach(k=>{const W=k==='up'?'upwind':'downwind',b=best(k,'vmg');if(!b)return;
+    S.forEach(r=>{const x=r[k];if(!x)return;const nm=esc(r.tr.name);
+      if(r===b){if(S.filter(q=>q[k]).length>1)tips.push(`<b>${nm}</b> is the best ${W}: VMG ${f1(x.vmg)} kn at ${f0(x.twa)}° TWA, ${f1(x.avg)} kn.`);return;}
+      const B=b[k],dv=B.vmg-x.vmg;if(dv<.2)return;const lost=Math.round(dv/KN*60);
+      let why=[];const dTwa=x.twa-B.twa,dSp=x.avg-B.avg;
+      if(k==='up'){if(dTwa>3&&dSp>-.3)why.push(`sails ${f0(dTwa)}° lower (wider) than ${esc(b.tr.name)} without being faster: try to point higher`);
+        else if(dTwa<-3&&dSp<-.5)why.push(`points ${f0(-dTwa)}° higher but is ${f1(-dSp)} kn slower: bear away a little for speed`);
+        else if(dSp<-.5)why.push(`is ${f1(-dSp)} kn slower at a similar angle: speed / trim / foil height`);}
+      else{if(dTwa<-4&&dSp>-.5)why.push(`sails ${f0(-dTwa)}° higher (hotter) than ${esc(b.tr.name)} without enough extra speed: go deeper`);
+        else if(dTwa>4&&dSp<-1)why.push(`goes ${f0(dTwa)}° deeper but loses ${f1(-dSp)} kn: sail a bit hotter to keep speed`);
+        else if(dSp<-.5)why.push(`is ${f1(-dSp)} kn slower at a similar angle`);}
+      if(B.foil!=null&&x.foil!=null&&B.foil-x.foil>.08)why.push(`foils ${pct(x.foil)} of the time vs ${pct(B.foil)}`);
+      if(x.manPerMin-B.manPerMin>.25)why.push(`does more ${k==='up'?'tacks':'gybes'} (${f1(x.manPerMin)}/min vs ${f1(B.manPerMin)}/min)`);
+      tips.push(`<b>${nm}</b> ${W}: ${f1(dv)} kn of VMG less than the best (≈ ${lost} m per minute)${why.length?' – '+why.join('; '):''}.`);});});
+  S.forEach(r=>{const g=r.up;if(!g)return;const ls=G.flatMap(x=>x.legs).filter(l=>l.tr===r.tr&&l.type==='up'&&l.vmgP!=null&&l.vmgS!=null);if(!ls.length)return;
+    const p=ls.reduce((a,l)=>a+l.vmgP,0)/ls.length,sb=ls.reduce((a,l)=>a+l.vmgS,0)/ls.length;if(Math.abs(p-sb)>.6)tips.push(`<b>${esc(r.tr.name)}</b> upwind is ${f1(Math.abs(p-sb))} kn better on ${p>sb?'port':'starboard'} tack: work on the other one (or the wind was shifting).`);});
+  if(windInfo(win().t0).src==='est')tips.push('⚠️ Wind estimated from the tracks: enter the real wind direction (Session wind box) for more reliable VMG and TWA.');
+  return tips;}
+function legData(G,S){const L=[];const w=win();L.push(`IQtraining session ${day} ${fmtHM(w.t0)}-${fmtHM(w.t1)}${race?' race R'+race.n:''}. Windsurf foil (iQFOiL). Wind ${Math.round(windAt(w.t0))}° (${windInfo(w.t0).src==='est'?'estimated from tracks':'entered'}). Foiling threshold ${foilThr} kn.`);
+  L.push('Per athlete (time-weighted over legs): athlete | upwind legs, VMG kn, avg speed kn, avg TWA, foiling %, tacks/min | downwind legs, VMG, speed, TWA, foiling %, gybes/min');
+  S.forEach(r=>{const a=r.up,b=r.dn;L.push(`${r.tr.name} | ${a?`${a.n}, ${f1(a.vmg)}, ${f1(a.avg)}, ${f0(a.twa)}°, ${pct(a.foil)}, ${f1(a.manPerMin)}`:'-'} | ${b?`${b.n}, ${f1(b.vmg)}, ${f1(b.avg)}, ${f0(b.twa)}°, ${pct(b.foil)}, ${f1(b.manPerMin)}`:'-'}`);});
+  L.push('Legs (time, type, duration; then per athlete: VMG kn, speed kn, TWA, foil %, manoeuvres, VMG port/starboard):');
+  G.forEach(g=>{L.push(`Leg ${g.n} ${fmtHM(g.t0)} ${g.type==='up'?'UPWIND':'DOWNWIND'} ${Math.round((g.t1-g.t0)/1000)} s: `+g.legs.map(l=>`${l.tr.name} ${f1(l.vmg)}/${f1(l.avg)}/${f0(l.twa)}°/${pct(l.foil)}/${l.man}m/${f1(l.vmgP)}p-${f1(l.vmgS)}s`).join('; '));});
+  return L.join('\n');}
+function renderLegs(){const G=legGroups(),S=riderSummary(G);
+  $('legSeg').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===legFilter);b.onclick=()=>{legFilter=b.dataset.v;renderLegs();};});
+  const wi=windInfo(win().t0);$('legWind').textContent=`Wind ${Math.round(wi.w)}° · ${wi.src==='est'?'estimated – enter it for better numbers':'entered'}`;
+  const bU=Math.max(...S.map(r=>r.up?r.up.vmg:-1)),bD=Math.max(...S.map(r=>r.dn?r.dn.vmg:-1));
+  const cell=(x,b)=>x?`<td class="num">${x.vmg===b&&S.length>1?'<span class="good">'+f1(x.vmg)+'</span>':f1(x.vmg)}</td><td class="num">${f1(x.avg)}</td><td class="num">${f0(x.twa)}°</td><td class="num">${pct(x.foil)}</td><td class="num">${f1(x.manPerMin)}</td>`:'<td colspan="5" class="num note">no legs</td>';
+  $('legSum').innerHTML=`<h2>Summary <small>${G.length} leg${G.length===1?'':'s'} · time-weighted</small></h2><div class="tablewrap"><table><thead><tr><th>Athlete</th><th class="num">↑ VMG</th><th class="num">↑ Speed</th><th class="num">↑ TWA</th><th class="num">↑ Foil</th><th class="num">Tacks/min</th><th class="num">↓ VMG</th><th class="num">↓ Speed</th><th class="num">↓ TWA</th><th class="num">↓ Foil</th><th class="num">Gybes/min</th></tr></thead><tbody>${
+    S.map(r=>`<tr><td>${dotH(r.tr.color)}${esc(r.tr.name)}</td>${cell(r.up,bU)}${cell(r.dn,bD)}</tr>`).join('')}</tbody></table></div>`;
+  const tips=legTips(G,S);$('legTips').innerHTML=tips.length?'<ul>'+tips.map(t=>'<li>'+t+'</li>').join('')+'</ul>':'<span class="note">Not enough upwind or downwind sailing to compare.</span>';
+  const show=G.filter(g=>legFilter==='all'||g.type===legFilter);
+  $('legList').innerHTML=show.map(g=>{const b=g.legs[0];return `<div class="card leg"><h2>${g.type==='up'?'↑ Upwind':'↓ Downwind'} · leg ${g.n} <small>${fmtHM(g.t0)} · ${fmtRel((g.t1-g.t0)/1000).slice(1)} · wind ${Math.round(g.legs[0].wind)}°</small><button class="legGo" data-a="${g.t0}" data-b="${g.t1}">▶ Show on map</button></h2>
+    <div class="tablewrap"><table><thead><tr><th>Athlete</th><th class="num">VMG</th><th class="num">Gap</th><th class="num">Speed</th><th class="num">TWA</th><th class="num">Foiling</th><th class="num">${g.type==='up'?'Tacks':'Gybes'}</th><th class="num">VMG port / stb</th><th class="num">Made good</th></tr></thead><tbody>${
+    g.legs.map(l=>`<tr><td>${dotH(l.tr.color)}${esc(l.tr.name)}</td><td class="num">${l===b&&g.legs.length>1?'<span class="good">'+f1(l.vmg)+'</span>':f1(l.vmg)} kn</td><td class="num">${l===b?'—':'−'+Math.round((b.vmg-l.vmg)/KN*60)+' m/min'}</td><td class="num">${f1(l.avg)} kn</td><td class="num">${f0(l.twa)}°</td><td class="num">${pct(l.foil)}</td><td class="num">${l.man}</td><td class="num">${f1(l.vmgP)} / ${f1(l.vmgS)}</td><td class="num">${f0(l.made)} m in ${fmtRel(l.dur).slice(1)}</td></tr>`).join('')}</tbody></table></div></div>`;}).join('')||'<div class="note">No upwind or downwind legs of at least 60 s in this window.</div>';
+  $('legList').querySelectorAll('.legGo').forEach(btn=>btn.onclick=()=>{rng={a:+btn.dataset.a,b:+btn.dataset.b};rel=Math.round((rng.a-win().g)/1000);rangeChanged();document.querySelector('.stage').scrollIntoView({behavior:'smooth',block:'start'});});
+  const data=()=>legData(G,S);
+  $('askCopy').onclick=async()=>{try{await navigator.clipboard.writeText(data());$('askMsg').textContent='Data copied ✓ – paste it into Claude.';}catch(e){$('askMsg').textContent='Copy not allowed by the browser.';}};
+  $('askGo').onclick=async()=>{const q=$('askQ').value.trim()||'Analyse this session: what are the main differences between the athletes upwind and downwind, and what should each one work on?';
+    const txt=`I am a windsurf foil (iQFOiL) athlete/coach. ${q}\n\nData from my GPS tracks:\n${data()}`;
+    try{await navigator.clipboard.writeText(txt);}catch(e){}
+    const url='https://claude.ai/new?q='+encodeURIComponent(txt.length>6000?txt.slice(0,6000):txt);window.open(url,'_blank','noopener');
+    $('askMsg').textContent=txt.length>6000?'Question and data copied: if Claude shows only part of it, paste the full text.':'Claude opened in a new tab (text also copied).';};}
 function renderSpd(){$('foilThr').value=foilThr;const tb=$('sRows');tb.innerHTML='';
   const rows=visTracks().map(tr=>({tr,s:stats(tr),m:maneuvers(tr)}));
   const best=k=>Math.max(...rows.map(r=>r.s[k]??-1));
@@ -1532,8 +1626,8 @@ $('shDel').onclick=async()=>{if(!sheets[day])return;delete sheets[day];store.set
 
 /* ================= panels ================= */
 let panel='man';
-function showPanel(p){panel=p;$('ptabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));['man','spd','pol','start','log','setup'].forEach(k=>$('p-'+k).hidden=k!==p);renderPanel();}
-function renderPanel(){({man:renderMan,spd:renderSpd,pol:renderPol,start:renderStart,log:renderLogAll,setup:renderSetup})[panel]();}
+function showPanel(p){panel=p;$('ptabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));['man','legs','spd','pol','start','log','setup'].forEach(k=>$('p-'+k).hidden=k!==p);renderPanel();}
+function renderPanel(){({man:renderMan,legs:renderLegs,spd:renderSpd,pol:renderPol,start:renderStart,log:renderLogAll,setup:renderSetup})[panel]();}
 $('ptabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showPanel(b.dataset.p);});
 $('goSetup').onclick=()=>{showPanel('setup');setTimeout(()=>$('ptabs').scrollIntoView({behavior:'smooth'}),50);};
 $('openLog').onclick=()=>{showPanel('log');$('p-log').scrollIntoView({behavior:'smooth'});};
