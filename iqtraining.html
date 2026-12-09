@@ -602,17 +602,21 @@ let focusId=store.get('focus','');
 const focusOK=()=>focusId&&visTracks().some(t=>t.id===focusId)?focusId:'';
 function setFocus(id){focusId=id||'';store.set('focus',focusId);if(!focusId&&colorMode==='spd'){colorMode='ath';$('colorMode').value='ath';}renderList();draw();drawSpeed();}
 const saveDataOn=()=>store.set('dataOn',[...dataOn]);     // time range {a,b} in ms
-const allDays=()=>{const s=new Set(RACES.map(r=>r.day));Object.keys(sheets).forEach(d=>s.add(d));tracks.forEach(t=>s.add(t.day));return Array.from(s).sort();};
+/* riders see only the events where they sailed: days (and groups of that day) that contain one of their own tracks */
+const isRider=()=>!!(window.IQ&&IQ.ok&&!IQ.isStaff());
+const myTrack=t=>!t.shared||(myId&&t.owner===myId);
+const allDays=()=>{if(isRider())return [...new Set(tracks.filter(myTrack).map(t=>t.day))].sort();
+  const s=new Set(RACES.map(r=>r.day));Object.keys(sheets).forEach(d=>s.add(d));tracks.forEach(t=>s.add(t.day));return Array.from(s).sort();};
 /* sessions: tracks of a day that overlap in time and sailed within ~2.5 km of each other */
 let grp=null, dayHide=store.get('dayHide',{}), hideVer=0;   // dayHide: day -> [track ids not in the session]
 const hidden=tr=>(dayHide[tr.day]||[]).includes(tr.id);
-function groupsOf(d){return memo('grp|'+d+'|'+tracks.map(t=>t.id).join(',')+'|'+hideVer,()=>{
+function groupsOf(d){const R=isRider();return memo('grp|'+d+'|'+tracks.map(t=>t.id).join(',')+'|'+hideVer+'|'+(R?myId:''),()=>{
   const ts=tracks.filter(t=>t.day===d&&!hidden(t)),par=ts.map((_,i)=>i),f=i=>par[i]===i?i:(par[i]=f(par[i]));
   for(let i=0;i<ts.length;i++)for(let j=i+1;j<ts.length;j++){const a=ts[i],b=ts[j],ov=Math.min(a.tEnd,b.tEnd)-Math.max(a.tStart,b.tStart);
     if(ov>=5*60000&&Math.hypot(a.cx-b.cx,a.cy-b.cy)<2500)par[f(i)]=f(j);}
   const m=new Map();ts.forEach((t,i)=>{const k=f(i);if(!m.has(k))m.set(k,[]);m.get(k).push(t);});
   [...m.values()].forEach(mem=>mem.sort((a,b)=>a.name.localeCompare(b.name)).forEach((t,i)=>{t.color=COLORS[i%COLORS.length];}));
-  return [...m.values()].map(mem=>({id:'g'+Math.min(...mem.map(t=>t.tStart)),members:mem,t0:Math.min(...mem.map(t=>t.tStart)),t1:Math.max(...mem.map(t=>t.tEnd))})).sort((a,b)=>a.t0-b.t0);});}
+  return [...m.values()].map(mem=>({id:'g'+Math.min(...mem.map(t=>t.tStart)),members:mem,t0:Math.min(...mem.map(t=>t.tStart)),t1:Math.max(...mem.map(t=>t.tEnd))})).filter(g=>!R||g.members.some(myTrack)).sort((a,b)=>a.t0-b.t0);});}
 function curGroup(){const gs=groupsOf(day);if(!gs.length)return null;return gs.find(g=>g.id===grp)||gs.reduce((a,b)=>b.members.length>a.members.length?b:a);}
 function racesOfDay(d){const rs=RACES.filter(r=>r.day===d);if(d!==day)return rs;const gs=groupsOf(d);if(gs.length<2)return rs;const g=curGroup();
   return rs.filter(r=>{const t=gunMs(r);return t>=g.t0-1200000&&t<=g.t1+1200000;});}
@@ -1046,20 +1050,21 @@ function renderTabs(){const el=$('tabs');el.innerHTML='';
 let pageView='home';
 function showView(v){pageView=v;$('home').hidden=v!=='home';$('analysis').hidden=v!=='analysis';$('goHome').hidden=v==='home';
   if(v==='home')renderHome();else requestAnimationFrame(()=>{fitted=false;resize();refit();allRender();draw();});window.scrollTo(0,0);}
-function openDay(dd){if(location.hash!=='#d-'+dd)location.hash='d-'+dd;else{selectDay(dd);showView('analysis');}}
+let pendingGrp=null;
+function openDay(dd,gid){pendingGrp=gid||null;if(location.hash!=='#d-'+dd)location.hash='d-'+dd;else{selectDay(dd);showView('analysis');}}
 window.addEventListener('hashchange',routeHash);
-function routeHash(){const m=location.hash.match(/^#d-(\d{4}-\d{2}-\d{2})$/);if(m){if(m[1]!==day||pageView!=='analysis'){selectDay(m[1]);}showView('analysis');}else showView('home');}
-function dayInfo(dd){const ts=tracks.filter(t=>t.day===dd),names=[...new Set(ts.map(t=>t.name))],rs=RACES.filter(r=>r.day===dd);
+function routeHash(){const m=location.hash.match(/^#d-(\d{4}-\d{2}-\d{2})$/);if(m){if(isRider()&&tracks.length&&!allDays().includes(m[1])){location.hash='';showView('home');return;}if(m[1]!==day||pageView!=='analysis'){selectDay(m[1]);}showView('analysis');}else showView('home');}
+function dayInfo(dd,g){const ts=g?g.members:isRider()?groupsOf(dd).flatMap(x=>x.members):tracks.filter(t=>t.day===dd),names=[...new Set(ts.map(t=>t.name))],rs=RACES.filter(r=>r.day===dd);
   return {ts,names,nr:rs.length,name:sheets[dd]&&sheets[dd].name||'',mine:!!(myId&&ts.some(t=>t.owner===myId)),t0:ts.length?Math.min(...ts.map(t=>t.tStart)):null,t1:ts.length?Math.max(...ts.map(t=>t.tEnd)):null};}
-function sessCard(dd){const i=dayInfo(dd),dt=new Date(dd+'T12:00:00Z');const b=document.createElement('button');b.className='scard';
+function sessCard(dd,g,k,n){const i=dayInfo(dd,g),dt=new Date(dd+'T12:00:00Z');const b=document.createElement('button');b.className='scard';
   const wd=new Intl.DateTimeFormat(LOC,{weekday:'short',timeZone:'UTC'}).format(dt),mo=new Intl.DateTimeFormat(LOC,{month:'short',timeZone:'UTC'}).format(dt);
   b.innerHTML=`<span class="dt"><small>${wd}</small><b>${dt.getUTCDate()}</b><small>${mo}</small></span><span><div class="tt"></div><div class="mt"></div></span><span class="go">›</span>`;
-  b.querySelector('.tt').textContent=i.name||('Training · '+fmtDay(dd));if(dd===todayStr()){const t=document.createElement('span');t.className='chip';t.textContent='TODAY';t.style.cssText='margin-left:8px;background:var(--accent);color:#04121B;border:0';b.querySelector('.tt').appendChild(t);}
+  b.querySelector('.tt').textContent=(i.name||('Training · '+fmtDay(dd)))+(n>1?' · session '+k+' of '+n:'');if(g)b.dataset.g=g.id;if(dd===todayStr()){const t=document.createElement('span');t.className='chip';t.textContent='TODAY';t.style.cssText='margin-left:8px;background:var(--accent);color:#04121B;border:0';b.querySelector('.tt').appendChild(t);}
   const mt=b.querySelector('.mt');const add=(t,c)=>{const x=document.createElement('span');x.className='chip';x.textContent=t;if(c)x.style.borderColor=c;mt.appendChild(x);};
   add(i.names.length?i.names.length+' rider'+(i.names.length>1?'s':''):'no tracks yet');if(i.nr)add(i.nr+' race'+(i.nr>1?'s':''));
   if(i.t0)add(fmtHM(i.t0)+'–'+fmtHM(i.t1));if(i.mine)add('✓ your track','var(--good)');
   if(i.names.length){const n=document.createElement('span');n.textContent=i.names.slice(0,5).join(', ')+(i.names.length>5?'…':'');mt.appendChild(n);}
-  b.onclick=()=>openDay(dd);
+  b.onclick=()=>openDay(dd,g&&g.id);
   if(window.IQ&&IQ.ok&&IQ.isStaff()){const w=document.createElement('div');w.style.cssText='display:flex;flex-direction:column;gap:4px';const del=document.createElement('button');del.className='x';del.textContent='🗑 Delete event';del.style.cssText='font-size:11.5px;min-height:28px;align-self:flex-end';
     del.onclick=ev=>{ev.stopPropagation();deleteEvent(dd,del);};w.append(b,del);return w;}
   return b;}
@@ -1103,10 +1108,10 @@ function renderHome(){renderNew();const IQx=window.IQ;const nm=IQx&&IQx.profile&
   if(!myId)M.innerHTML='<div class="empty">Sign in to see your sessions here.</div>';
   else if(!mine.length)M.innerHTML='<div class="empty">No tracks of yours yet. Press <b>Upload my track</b> after sailing: it joins the right session by itself.</div>';
   else mine.forEach(dd=>M.appendChild(sessCard(dd)));
-  const Tm=$('hTeam');Tm.innerHTML='';if(!days.length)Tm.innerHTML='<div class="empty">No events yet: create the first one above.</div>';else days.forEach(dd=>Tm.appendChild(sessCard(dd)));}
+  const Tm=$('hTeam');Tm.innerHTML='';if(!days.length)Tm.innerHTML=isRider()?'<div class="empty">Upload your track (⬆ above): you will see the session you sailed, with everyone who was on the water with you.</div>':'<div class="empty">No events yet: create the first one above.</div>';else days.forEach(dd=>{const gs=groupsOf(dd);if(gs.length>1)gs.forEach((g,i)=>Tm.appendChild(sessCard(dd,g,i+1,gs.length)));else Tm.appendChild(sessCard(dd));});}
 $('hFile').addEventListener('change',e=>{const f=Array.from(e.target.files);e.target.value='';if(f.length){loadFiles(f).then(()=>openDay(day));}});
 $('goHome').onclick=()=>{location.hash='home';};
-function selectDay(dd){day=dd;grp=null;store.set('day',dd);const rs=racesOfDay(dd);selectRace(rs.length?rs[0]:null);}
+function selectDay(dd){day=dd;grp=pendingGrp;pendingGrp=null;store.set('day',dd);const rs=racesOfDay(dd);selectRace(rs.length?rs[0]:null);}
 function selectRace(r){race=r;store.set('race',r?r.key:'S:'+day);selMan=null;playing=false;rng=null;zoom=false;
   rel=r?-30:0;if(!r){const rs=racesOfDay(day);if(rs.length)rel=Math.round((gunMs(rs[0])-60000-win().g)/1000);}
   lastFit=r?'start':'all';cache.clear();allRender();refit();draw();}
@@ -1781,7 +1786,7 @@ rel=race?-30:0;lastFit=race?'start':'all';
     b.onclick=()=>{try{pv?sessionStorage.removeItem('iq-preview'):sessionStorage.setItem('iq-preview','rider');}catch(e){}location.reload();};}
   if(!IQ.isStaff()){document.body.classList.add('rider');}routeHash();loadPublished();initLog();
   // riders land straight on the latest event: Race 1 if the coach logged races, otherwise the session
-  if(!IQ.isStaff()&&!location.hash){autoR1=true;let tries=0;const go=()=>{const days=[...new Set([...tracks.map(t=>t.day),...Object.keys(sheets||{})])].filter(Boolean).sort();
+  if(!IQ.isStaff()&&!location.hash){autoR1=true;let tries=0;const go=()=>{const days=allDays();
       if(days.length&&tries>=3){if(pageView==='home'&&!location.hash)openDay(days[days.length-1]);setTimeout(()=>autoR1=false,8000);return;}if(++tries<40)setTimeout(go,300);};go();}
 })();
 })();
