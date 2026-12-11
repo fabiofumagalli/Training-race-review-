@@ -114,6 +114,7 @@ body.rider #goSetup,body.rider [data-p="setup"],body.rider #hNew,body.rider .coa
 .tips ul{margin:0;padding-left:18px;line-height:1.55}.tips li{margin:4px 0}
 .leg h2{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.leg h2 .legGo{margin-left:auto;font-size:13px}
 #askQ{width:100%;box-sizing:border-box;border-radius:12px;padding:10px;font:inherit;background:var(--panel);color:var(--fg);border:1px solid var(--line)}
+.trk select.asg{max-width:140px;font-size:12px;min-height:26px;padding:0 4px}
 .autoBtn{margin-left:10px;border:1.5px dashed var(--accent);color:var(--accent);font-weight:700;border-radius:12px;padding:6px 12px;background:transparent}
 .autoBtn:disabled{opacity:.4;cursor:not-allowed;border-color:var(--muted);color:var(--muted)}
 .autoBtn[aria-pressed=true]{border-style:solid;background:color-mix(in srgb,var(--accent) 15%,transparent)}
@@ -407,6 +408,7 @@ tbody tr.sel{background:color-mix(in srgb,var(--accent) 16%,transparent)}
     <div class="card" id="teamCard" hidden>
       <h2>Team <small>admin only · roles</small></h2>
       <div class="note">Admin: everything. Coach: events, sheets, log, delete any track. Rider: loads own tracks, writes the log. Blocked: no access.</div>
+      <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="accOwn"> Riders see only the sessions where they have a track (off = they see every session)</label>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px"><button id="blockAll" class="danger">⛔ Block everyone except me</button><span class="note" id="blockMsg"></span></div>
       <div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Since</th></tr></thead><tbody id="teamRows"></tbody></table></div>
       <div class="bar"><button id="impPub">Move the published tracks into the team database</button><span class="note" id="impMsg">Copies the 14, 15 and 17 Nov tracks into the private database, so they can be removed from the public site.</span></div>
@@ -530,7 +532,7 @@ function addTrack(name,raw,opts={}){
   if(raw.length<5)return null;
   const pts=raw.map(p=>Object.assign(xy(p),{t:p.t,lat:p.lat,lon:p.lon}));
   let cx=0,cy=0;pts.forEach(p=>{cx+=p.x;cy+=p.y;});cx/=pts.length;cy/=pts.length;
-  return {day:opts.day||dayOfMs(pts[Math.floor(pts.length/2)].t),id:opts.id||('t'+Date.now()+Math.random().toString(36).slice(2,6)),name,owner:opts.owner||null,shared:!!opts.shared,
+  return {day:opts.day||dayOfMs(pts[Math.floor(pts.length/2)].t),id:opts.id||('t'+Date.now()+Math.random().toString(36).slice(2,6)),name,owner:opts.owner||null,athlete:opts.athlete||null,shared:!!opts.shared,
     color:opts.color||COLORS[nextColor++%COLORS.length],visible:true,raw:pts,rs:resample(pts),tStart:pts[0].t,tEnd:pts[pts.length-1].t,cx,cy};
 }
 const ri=(rs,t)=>Math.round((t-rs.t0)/1000);
@@ -604,8 +606,9 @@ const focusOK=()=>focusId&&visTracks().some(t=>t.id===focusId)?focusId:'';
 function setFocus(id){focusId=id||'';store.set('focus',focusId);if(!focusId&&colorMode==='spd'){colorMode='ath';$('colorMode').value='ath';}renderList();draw();drawSpeed();}
 const saveDataOn=()=>store.set('dataOn',[...dataOn]);     // time range {a,b} in ms
 /* riders see only the events where they sailed: days (and groups of that day) that contain one of their own tracks */
-const isRider=()=>!!(window.IQ&&IQ.ok&&!IQ.isStaff());
-const myTrack=t=>!t.shared||(myId&&t.owner===myId);
+let onlyOwn=false;   // admin setting (Setup › Team): riders see every session (default) or only the ones they sailed
+const isRider=()=>!!(onlyOwn&&window.IQ&&IQ.ok&&!IQ.isStaff());
+const myTrack=t=>!t.shared||(myId&&(t.owner===myId||t.athlete===myId));
 const allDays=()=>{if(isRider())return [...new Set(tracks.filter(myTrack).map(t=>t.day))].sort();
   const s=new Set(RACES.map(r=>r.day));Object.keys(sheets).forEach(d=>s.add(d));tracks.forEach(t=>s.add(t.day));return Array.from(s).sort();};
 /* sessions: tracks of a day that overlap in time and sailed within ~2.5 km of each other */
@@ -1211,6 +1214,7 @@ function renderTiles(){const el=$('tiles');const rows=visTracks().map(tr=>({tr,s
     tile('Best VMG downwind',t4?f1(t4.s.vmgDn):'—','kn',t4?dotH(t4.tr.color)+esc(t4.tr.name):'—',t4?t4.tr.color:'')+
     tile('Manoeuvres',mans.length,'',`${mans.filter(m=>m.type==='T').length} tacks · ${mans.filter(m=>m.type==='G').length} gybes · ${pct(keep)} kept`,css('--accent2'))+
     tile('Fleet foiling',foil==null?'—':Math.round(foil*100),'%',`above ${foilThr} kn · ${dur(w.t1-w.t0)}`,css('--foil'));}
+let roster=null,rosterLoading=false;async function loadRoster(){if(rosterLoading)return;rosterLoading=true;try{roster=await IQ.team();}catch(e){roster=[];}renderList();}
 function renderList(){const L=$('trkList');L.innerHTML='';const list=dayTracks();
   {const v=visTracks();$('dataAll').textContent=v.length&&v.every(t=>dataOn.has(t.id))?'Data: none':'Data: all';}
   const fo=$('focus');fo.innerHTML='<option value="">Highlight: everyone</option>'+visTracks().map(t=>`<option value="${esc(t.id)}">Highlight: ${esc(t.name)}</option>`).join('');fo.value=focusOK();
@@ -1227,6 +1231,13 @@ function renderList(){const L=$('trkList');L.innerHTML='';const list=dayTracks()
     db_.onclick=()=>{dataOn.has(tr.id)?dataOn.delete(tr.id):dataOn.add(tr.id);saveDataOn();renderList();draw();};
     const nh=document.createElement('button');nh.className='x';nh.textContent='Not here';nh.title='Take this rider out of this session (for everyone)';nh.onclick=()=>setHidden(tr,true);
     row.append(cb,dt,nm,db_,rn,nh);
+    // coach uploads for an athlete: assign the track so that the athlete sees this session
+    if(tr.shared&&canWrite&&window.IQ&&IQ.isStaff()){const as=document.createElement('select');as.className='x asg';as.title='Athlete this track belongs to: he/she will see this session';
+      const opts=(roster||[]).filter(p=>p.role!=='blocked');as.innerHTML='<option value="">👤 assign…</option>'+opts.map(p=>`<option value="${esc(p.id)}">👤 ${esc(p.name||p.email)}</option>`).join('');
+      as.value=tr.athlete||'';if(tr.athlete&&!opts.some(p=>p.id===tr.athlete))as.insertAdjacentHTML('beforeend',`<option value="${esc(tr.athlete)}" selected>👤 assigned</option>`);
+      as.onchange=async()=>{const uid=as.value||null;try{await dbRef.collection('tracks').doc(tr.id.slice(3)).update({athlete:uid});tr.athlete=uid;
+          const p=opts.find(x=>x.id===uid);if(p&&p.name&&/[_\d]/.test(tr.name)){tr.name=p.name;shareRename(tr,p.name);}renderList();}catch(e){$('loadMsg').textContent='Not saved: '+(e.message||e);}};
+      if(!roster)loadRoster();row.append(as);}
     const canRm=tr.shared?(canWrite&&(iAmOwner||(myId&&tr.owner===myId))):!tr.id.startsWith('pub-');
     if(canRm){const x=document.createElement('button');x.className='x';x.textContent='Delete';x.title=tr.shared?'Delete this track for the whole team':'Delete this track';
       x.onclick=()=>{if(!x.dataset.c){x.dataset.c=1;x.textContent='Sure?';x.classList.add('bad');setTimeout(()=>{if(x.isConnected){delete x.dataset.c;x.textContent='Delete';x.classList.remove('bad');}},4000);return;}
@@ -1479,6 +1490,7 @@ async function initLog(){
   try{db.collection('days').onSnapshot(sn=>{const nw={},na={};sn.docs.forEach(d=>{const v=d.data();if(v&&Array.isArray(v.hide))nw[d.id]=v.hide;if(v&&v.auto)na[d.id]=true;});
       if(JSON.stringify(na)!==JSON.stringify(dayAuto)){dayAuto=na;store.set('dayAuto',dayAuto);autoSig='';cache.clear();allRender();draw();}
       if(JSON.stringify(nw)!==JSON.stringify(dayHide)){dayHide=nw;store.set('dayHide',dayHide);hideVer++;cache.clear();allRender();draw();}},()=>{});}catch(e){}
+  try{db.doc('config/access').onSnapshot(sn=>{const v=!!(sn.exists&&sn.data()&&sn.data().onlyOwn);if(v!==onlyOwn){onlyOwn=v;cache.clear();allRender();draw();}if($('accOwn'))$('accOwn').checked=onlyOwn;});}catch(e){}
   try{windDoc=db.doc('config/wind');windDoc.onSnapshot(sn=>{if(sn.exists){const d=sn.data()||{};const nw={};Object.keys(d).forEach(k=>{if(typeof d[k]==='number')nw[k]=d[k];});
       if(JSON.stringify(nw)!==JSON.stringify(windSet)){windSet=nw;store.set('windSet',windSet);windVer++;cache.clear();allRender();draw();}}
     else if(Object.keys(windSet).length&&canWrite&&!sn.metadata.fromCache){windDoc.set(Object.assign({},windSet)).catch(()=>{});}},()=>{});}catch(e){}
@@ -1588,6 +1600,7 @@ async function renderTeam(){const c=$('teamCard');if(!(window.IQ&&IQ.role==='adm
   list.forEach(p=>{const tr=document.createElement('tr');tr.innerHTML=`<td></td><td></td><td><select><option>admin</option><option>coach</option><option>rider</option><option>blocked</option></select></td><td>${new Date(p.created_at).toLocaleDateString('en-GB')}</td>`;
     tr.children[0].textContent=p.name||'';tr.children[1].textContent=p.email||'';const sel=tr.querySelector('select');sel.value=p.role;sel.disabled=p.id===IQ.user.id;
     sel.onchange=async()=>{try{await IQ.setRole(p.id,sel.value);}catch(e){alertMsg('Role not changed: '+(e.message||e));sel.value=p.role;}};tb.appendChild(tr);});}
+$('accOwn').onchange=async e=>{try{await dbRef.doc('config/access').set({onlyOwn:e.target.checked});}catch(err){e.target.checked=onlyOwn;}};
 $('blockAll').onclick=async e=>{const b=e.currentTarget;if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Tap again to block everyone';setTimeout(()=>{b.dataset.armed='';b.textContent='⛔ Block everyone except me';},4000);return;}
   b.disabled=true;const list=(await IQ.team()).filter(p=>p.id!==IQ.user.id&&p.role!=='blocked');let n=0,err=0;
   for(const p of list){try{await IQ.setRole(p.id,'blocked');n++;}catch(_){err++;}}
@@ -1744,8 +1757,8 @@ const sharedSeen=new Map();
 function onTracksSnap(snap){let ch=false;const ids=new Set();
   snap.docs.forEach(d=>{const v=d.data();if(!v||typeof v.enc!=='string')return;const id='db-'+d.id;ids.add(id);const ver=v.created+'|'+v.n;
     const ex=tracks.find(t=>t.id===id);
-    if(ex&&sharedSeen.get(id)===ver){if(v.name&&ex.name!==v.name){ex.name=String(v.name).slice(0,60);ch=true;}return;}
-    try{const tr=addTrack(String(v.name||'Rider').slice(0,60),decodeTrack(v.enc),{id,day:v.day,owner:v.owner||null,shared:true});if(!tr)return;
+    if(ex&&sharedSeen.get(id)===ver){if(v.name&&ex.name!==v.name){ex.name=String(v.name).slice(0,60);ch=true;}if((v.athlete||null)!==ex.athlete){ex.athlete=v.athlete||null;ch=true;}return;}
+    try{const tr=addTrack(String(v.name||'Rider').slice(0,60),decodeTrack(v.enc),{id,day:v.day,owner:v.owner||null,athlete:v.athlete||null,shared:true});if(!tr)return;
       if(ex){tr.visible=ex.visible;tracks=tracks.map(t=>t===ex?tr:t);}else tracks.push(tr);sharedSeen.set(id,ver);ch=true;}catch(e){}});
   const before=tracks.length;tracks=tracks.filter(t=>!t.id.startsWith('db-')||ids.has(t.id));if(tracks.length!==before)ch=true;
   if(ch){dedupe();cache.clear();if(!allDays().includes(day))day=allDays()[allDays().length-1];allRender();refit();draw();}}
