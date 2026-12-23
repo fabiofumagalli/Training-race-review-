@@ -327,6 +327,7 @@ tbody tr.sel{background:color-mix(in srgb,var(--accent) 16%,transparent)}
   <div class="ptabs" role="tablist" id="ptabs">
     <button role="tab" data-p="man" aria-selected="true">Manoeuvres<span class="cnt" id="cMan"></span></button>
     <button role="tab" data-p="legs">Legs</button>
+    <button role="tab" data-p="wind">Wind map</button>
     <button role="tab" data-p="spd">Speed</button>
     <button role="tab" data-p="pol">Polar</button>
     <button role="tab" data-p="start">Race</button>
@@ -351,6 +352,18 @@ tbody tr.sel{background:color-mix(in srgb,var(--accent) 16%,transparent)}
       <table><thead><tr><th>Athlete</th><th>When</th><th>Type</th><th class="num">Entry</th><th class="num">Min</th><th class="num">Exit</th><th class="num">Kept</th><th class="num">Recovery</th><th class="num">Turn</th><th class="num">Made good · 20 s</th><th>Foiling</th><th></th></tr></thead>
       <tbody id="mRows"></tbody></table>
     </div>
+  </section>
+
+  <section class="panel" id="p-wind" role="tabpanel" hidden>
+    <div class="bar"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="wfOn"> Show wind field on the map</label>
+      <span class="lab">Time</span><select id="wfWin"><option value="0">Whole window</option><option value="5">± 5 min around the cursor</option><option value="10">± 10 min around the cursor</option></select>
+      <span class="lab">Cells</span><select id="wfCell"><option value="0">Auto</option><option value="100">100 m</option><option value="200">200 m</option><option value="400">400 m</option></select>
+      <button id="wfGo">↑ See it on the map</button></div>
+    <div class="card"><h2>Reading <small>what the tracks say about the wind</small></h2><div id="wfTips" class="tips"></div></div>
+    <div class="card"><h2>Direction and pressure over time <small>whole fleet, 1-minute steps</small></h2><canvas id="wfChart" style="width:100%;height:230px;display:block"></canvas>
+      <div class="note"><span style="color:var(--wind)">━ direction</span> (up = wind veering / clockwise) · <span style="color:var(--warn)">━ pressure</span> (riders' speed against their own usual speed: 100% = normal, above = more wind) · ┃ cursor</div></div>
+    <div class="card"><h2>Left / right of the course <small>looking upwind</small></h2><div id="wfSides"></div></div>
+    <div class="note">How it works: every athlete sails at a fairly constant angle to the wind on each mode. When the headings of the fleet turn in a zone, the wind has shifted there; when the athletes go faster than <i>their own</i> usual speed (same mode), there is more pressure. Samples during manoeuvres and slow sailing are left out, and each athlete is compared only with himself, so a faster rider does not look like more wind. It is an estimate: it needs several riders and some time in the zone, and it is better with the real wind direction entered.</div>
   </section>
 
   <section class="panel" id="p-legs" role="tabpanel" hidden>
@@ -905,6 +918,7 @@ function draw(){hitPts=[];if(mode3d){draw3d();return;}
   // north
   ctx.save();ctx.translate(W-26*d,H-30*d);ctx.rotate(windUp?-rad(viewWind()):0);ctx.fillStyle=mut;ctx.beginPath();ctx.moveTo(0,-13*d);ctx.lineTo(6*d,5*d);ctx.lineTo(0,1*d);ctx.lineTo(-6*d,5*d);ctx.closePath();ctx.fill();ctx.restore();
   ctx.fillStyle=mut;ctx.font=`700 ${10*d}px ${css('--txt')}`;ctx.textAlign='center';ctx.fillText('N',W-26*d,H-8*d);
+  if(wfOn)drawWindField(t,d);
   // course
   const r=refRace();
   if(geo(r)){const P=scr(r.P),C=scr(r.C),M=scr(r.M);
@@ -1380,6 +1394,84 @@ function legData(G,S){const L=[];const w=win();L.push(`IQtraining session ${day}
   L.push('Legs (time, type, duration; then per athlete: VMG kn, speed kn, TWA, foil %, manoeuvres, VMG port/starboard):');
   G.forEach(g=>{L.push(`Leg ${g.n} ${fmtHM(g.t0)} ${g.type==='up'?'UPWIND':'DOWNWIND'} ${Math.round((g.t1-g.t0)/1000)} s: `+g.legs.map(l=>`${l.tr.name} ${f1(l.vmg)}/${f1(l.avg)}/${f0(l.twa)}°/${pct(l.foil)}/${l.man}m/${f1(l.vmgP)}p-${f1(l.vmgS)}s`).join('; '));});
   return L.join('\n');}
+/* ================= WIND MAP: shifts and pressure read from the tracks =================
+   For each athlete and mode (upwind / downwind) we take his usual angle to the wind and his usual speed (medians).
+   A sample's local wind = heading ∓ usual angle; its pressure = speed / usual speed. Averaged in space cells and in time. */
+let wfOn=store.get('wfOn',false),wfWin=0,wfCell=0;
+function wfSamples(){const w=win();return memo('wfs|'+visTracks().map(t=>t.id).join(',')+'|'+w.t0+'|'+w.t1+'|'+windVer,()=>{const out=[];
+  visTracks().forEach(tr=>{const rs=tr.rs,i0=Math.max(0,ri(rs,w.t0)),i1=Math.min(rs.n-1,ri(rs,w.t1)),raw={up:[],dn:[]};
+    for(let i=i0;i<=i1;i+=2){if(!rs.OK[i])continue;const v=rs.V[i]*KN;if(v<6)continue;const t=rs.t0+i*1000,W=windAt(t),sg=wrap(rs.H[i]-W),a=Math.abs(sg);
+      if(a>=25&&a<=75)raw.up.push({i,t,v,a,sg,W});else if(a>=105&&a<=175)raw.dn.push({i,t,v,a,sg,W});}
+    ['up','dn'].forEach(m=>{const L=raw[m];if(L.length<30)return;const A=med(L.map(x=>x.a)),V=med(L.map(x=>x.v));
+      L.forEach(x=>{if(x.v<.6*V)return;const sh=wrap((rs.H[x.i]-Math.sign(x.sg)*A)-x.W);if(Math.abs(sh)>35)return;
+        out.push({t:x.t,x:rs.X[x.i],y:rs.Y[x.i],sh,p:x.v/V,m,tr});});});});
+  return out;});}
+function wfGrid(t){const S=wfSamples(),w=win();if(!S.length)return null;const half=wfWin*60000;const L=half?S.filter(x=>Math.abs(x.t-t)<=half):S;
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;S.forEach(q=>{x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y);});
+  const cs=wfCell||Math.max(100,Math.round(Math.max(x1-x0,y1-y0)/12/50)*50),G=new Map();
+  L.forEach(q=>{const k=Math.floor(q.x/cs)+','+Math.floor(q.y/cs);let c=G.get(k);if(!c){c={n:0,s:0,c:0,p:0,riders:new Set()};G.set(k,c);}
+    c.n++;c.s+=Math.sin(rad(q.sh));c.c+=Math.cos(rad(q.sh));c.p+=q.p;c.riders.add(q.tr);});
+  const cells=[];G.forEach((c,k)=>{if(c.n<(half?8:15))return;const [i,j]=k.split(',').map(Number);cells.push({x:(i+.5)*cs,y:(j+.5)*cs,sh:Math.atan2(c.s,c.c)*180/Math.PI,p:c.p/c.n,n:c.n,r:c.riders.size});});
+  return {cs,cells,n:L.length};}
+function drawWindField(t,d){const g=wfGrid(t);if(!g)return;const W0=windAt(t),px=g.cs*view.s;
+  g.cells.forEach(c=>{const q=scr(c),pf=Math.max(0,Math.min(1,(c.p-.8)/.4)),col=rampCol(pf),half=px/2;
+    if(q.x<-px||q.y<-px||q.x>cv.width+px||q.y>cv.height+px)return;
+    ctx.fillStyle=col;ctx.globalAlpha=.10+.12*Math.min(1,c.n/60);ctx.fillRect(q.x-half,q.y-half,px,px);ctx.globalAlpha=1;
+    // arrow flows downwind, length = pressure
+    const dir=W0+c.sh+180,tip=scr({x:c.x+Math.sin(rad(dir))*g.cs*.42*(.55+.45*pf),y:c.y+Math.cos(rad(dir))*g.cs*.42*(.55+.45*pf)}),tail=scr({x:c.x-Math.sin(rad(dir))*g.cs*.3,y:c.y-Math.cos(rad(dir))*g.cs*.3});
+    const lw=Math.max(1.5*d,Math.min(5*d,(1+3*pf)*d)),ang=Math.atan2(tip.y-tail.y,tip.x-tail.x),hl=Math.max(6*d,Math.min(14*d,px*.12));
+    ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=lw;ctx.globalAlpha=.95;ctx.beginPath();ctx.moveTo(tail.x,tail.y);ctx.lineTo(tip.x,tip.y);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(tip.x,tip.y);ctx.lineTo(tip.x-hl*Math.cos(ang-.45),tip.y-hl*Math.sin(ang-.45));ctx.lineTo(tip.x-hl*Math.cos(ang+.45),tip.y-hl*Math.sin(ang+.45));ctx.closePath();ctx.fill();
+    if(px>70*d){ctx.font=`700 ${10*d}px ${css('--num')}`;ctx.textAlign='center';ctx.fillStyle=css('--fg');ctx.globalAlpha=.85;
+      ctx.fillText(`${c.sh>=0?'+':''}${Math.round(c.sh)}° · ${Math.round(c.p*100)}%`,q.x,q.y+half-6*d);}
+    ctx.globalAlpha=1;});
+  // legend
+  const lx=cv.width-190*d,ly=12*d;ctx.fillStyle=isDark()?'rgba(6,17,26,.75)':'rgba(255,255,255,.85)';ctx.beginPath();ctx.roundRect(lx,ly,178*d,50*d,10*d);ctx.fill();
+  ctx.fillStyle=css('--muted');ctx.font=`700 ${9*d}px ${css('--txt')}`;ctx.textAlign='left';ctx.fillText('WIND FIELD · PRESSURE',lx+10*d,ly+16*d);
+  for(let i=0;i<40;i++){ctx.fillStyle=rampCol(i/40);ctx.fillRect(lx+10*d+i*3.9*d,ly+22*d,4*d,8*d);}
+  ctx.fillStyle=css('--fg');ctx.font=`600 ${9*d}px ${css('--txt')}`;ctx.fillText('80%',lx+10*d,ly+42*d);ctx.textAlign='right';ctx.fillText('120%',lx+166*d,ly+42*d);ctx.textAlign='center';ctx.fillText('100%',lx+88*d,ly+42*d);}
+function wfSeries(){const S=wfSamples(),w=win();return memo('wfser|'+S.length+'|'+w.t0+'|'+w.t1,()=>{const B=new Map();
+  S.forEach(q=>{const k=Math.floor(q.t/60000);let b=B.get(k);if(!b){b={s:0,c:0,p:0,n:0};B.set(k,b);}b.s+=Math.sin(rad(q.sh));b.c+=Math.cos(rad(q.sh));b.p+=q.p;b.n++;});
+  return [...B.entries()].filter(([k,b])=>b.n>=6).sort((a,b)=>a[0]-b[0]).map(([k,b])=>({t:k*60000+30000,sh:Math.atan2(b.s,b.c)*180/Math.PI,p:b.p/b.n,n:b.n}));});}
+function drawWfChart(){const c=$('wfChart');if(!c||!c.offsetWidth)return;const d=devicePixelRatio||1,W=c.width=c.offsetWidth*d,H=c.height=c.offsetHeight*d,x=c.getContext('2d');x.clearRect(0,0,W,H);
+  const S=wfSeries(),w=win();if(S.length<3){x.fillStyle=css('--muted');x.font=`${12*d}px ${css('--txt')}`;x.fillText('Not enough upwind / downwind sailing to read the wind.',12*d,24*d);return;}
+  const sm=(a,k)=>a.map((_,i)=>{let s=0,n=0;for(let j=Math.max(0,i-k);j<=Math.min(a.length-1,i+k);j++){s+=a[j];n++;}return s/n;});
+  const abs=S.map(q=>windAt(q.t)+q.sh),dir=sm(abs,1),pr=sm(S.map(q=>q.p),1),dm=dir.reduce((a,b)=>a+b,0)/dir.length;
+  const span=Math.max(10,...dir.map(v=>Math.abs(v-dm)))*1.15,pl=40*d,pr_=44*d,top=12*d,bot=H-22*d,X=t=>pl+(t-w.t0)/(w.t1-w.t0)*(W-pl-pr_);
+  const Yd=v=>top+(bot-top)*(.5-(v-dm)/(2*span)),Yp=v=>top+(bot-top)*(1-(v-.7)/.6);
+  x.strokeStyle=css('--grid');x.lineWidth=1*d;x.font=`${10*d}px ${css('--num')}`;x.fillStyle=css('--muted');
+  [-span*.66,0,span*.66].forEach(v=>{const y=Yd(dm+v);x.beginPath();x.moveTo(pl,y);x.lineTo(W-pr_,y);x.stroke();x.textAlign='right';x.fillText(Math.round((dm+v+360)%360)+'°',pl-4*d,y+3*d);});
+  [.8,1,1.2].forEach(v=>{x.textAlign='left';x.fillStyle=css('--warn');x.fillText(Math.round(v*100)+'%',W-pr_+4*d,Yp(v)+3*d);});
+  for(let t=Math.ceil(w.t0/600000)*600000;t<w.t1;t+=600000){x.fillStyle=css('--muted');x.textAlign='center';x.fillText(fmtHM(t),X(t),H-6*d);}
+  const line=(vals,Y,col,lw)=>{x.strokeStyle=col;x.lineWidth=lw*d;x.beginPath();S.forEach((q,i)=>{const px=X(q.t),py=Y(vals[i]);if(i&&q.t-S[i-1].t>180000)x.moveTo(px,py);else i?x.lineTo(px,py):x.moveTo(px,py);});x.stroke();};
+  line(pr,Yp,css('--warn'),1.8);line(dir,Yd,css('--wind'),2.6);
+  const ct=curT();if(ct>=w.t0&&ct<=w.t1){x.strokeStyle=css('--fg');x.globalAlpha=.5;x.lineWidth=1*d;x.beginPath();x.moveTo(X(ct),top);x.lineTo(X(ct),bot);x.stroke();x.globalAlpha=1;}}
+function renderWind(){$('wfOn').checked=wfOn;$('wfWin').value=wfWin;$('wfCell').value=wfCell;
+  $('wfOn').onchange=e=>{wfOn=e.target.checked;store.set('wfOn',wfOn);draw();};
+  $('wfWin').onchange=e=>{wfWin=+e.target.value;draw();renderWind();};$('wfCell').onchange=e=>{wfCell=+e.target.value;draw();};
+  $('wfGo').onclick=()=>{wfOn=true;store.set('wfOn',true);$('wfOn').checked=true;draw();document.querySelector('.stage').scrollIntoView({behavior:'smooth',block:'start'});};
+  const S=wfSamples(),Se=wfSeries(),tips=[],wi=windInfo(win().t0);
+  if(S.length<100){$('wfTips').innerHTML='<span class="note">Not enough upwind or downwind sailing in this window to read the wind (it needs a few minutes of sailing, better with several riders).</span>';$('wfSides').innerHTML='';drawWfChart();return;}
+  if(Se.length>=4){const abs=Se.map(q=>windAt(q.t)+q.sh),lo=Math.min(...abs),hi=Math.max(...abs),il=abs.indexOf(lo),ih=abs.indexOf(hi);
+    tips.push(`Direction moved between <b>${Math.round((lo+360)%360)}°</b> (${fmtHM(Se[il].t)}) and <b>${Math.round((hi+360)%360)}°</b> (${fmtHM(Se[ih].t)}): a range of <b>${Math.round(hi-lo)}°</b>.`);
+    // oscillation: count direction reversals of the smoothed curve
+    const sm=abs.map((_,i)=>{let s=0,n=0;for(let j=Math.max(0,i-2);j<=Math.min(abs.length-1,i+2);j++){s+=abs[j];n++;}return s/n;});let ext=[];for(let i=1;i<sm.length-1;i++)if((sm[i]-sm[i-1])*(sm[i+1]-sm[i])<0&&Math.abs(sm[i]-sm[ext.length?ext[ext.length-1]:0])>3)ext.push(i);
+    if(ext.length>=3){const per=(Se[ext[ext.length-1]].t-Se[ext[0]].t)/((ext.length-1)/2)/60000;tips.push(`It looks <b>oscillating</b>: about one full swing every <b>${Math.round(per)} min</b> (${ext.length} turning points).`);}
+    else{const a=abs.slice(0,Math.ceil(abs.length/4)),b=abs.slice(-Math.ceil(abs.length/4)),da=b.reduce((x,y)=>x+y,0)/b.length-a.reduce((x,y)=>x+y,0)/a.length;
+      if(Math.abs(da)>=5)tips.push(`It looks like a <b>persistent shift</b>: the wind ${da>0?'veered (turned right / clockwise)':'backed (turned left / anticlockwise)'} by about <b>${Math.round(Math.abs(da))}°</b> from the start to the end.`);}
+    const pl=Se.map(q=>q.p),pmax=Math.max(...pl),pmin=Math.min(...pl);tips.push(`Pressure: strongest around <b>${fmtHM(Se[pl.indexOf(pmax)].t)}</b> (${Math.round(pmax*100)}%), lightest around <b>${fmtHM(Se[pl.indexOf(pmin)].t)}</b> (${Math.round(pmin*100)}%).`);}
+  // sides: cross-wind position relative to the fleet's median, upwind samples
+  const up=S.filter(q=>q.m==='up');let sidesHtml='';
+  if(up.length>60){const cr=q=>{const W=windAt(q.t),u={x:Math.sin(rad(W)),y:Math.cos(rad(W))};return q.x*u.y-q.y*u.x;},cm=med(up.map(cr)),Lf=up.filter(q=>cr(q)<cm),Rt=up.filter(q=>cr(q)>=cm);
+    const agg=a=>({p:a.reduce((s,q)=>s+q.p,0)/a.length,sh:Math.atan2(a.reduce((s,q)=>s+Math.sin(rad(q.sh)),0),a.reduce((s,q)=>s+Math.cos(rad(q.sh)),0))*180/Math.PI,n:a.length});
+    const l=agg(Lf),r=agg(Rt);sidesHtml=`<div class="tablewrap"><table><thead><tr><th>Side</th><th class="num">Pressure</th><th class="num">Wind vs mean</th><th class="num">Samples</th></tr></thead><tbody>
+      <tr><td>⬅ Left</td><td class="num">${Math.round(l.p*100)}%</td><td class="num">${l.sh>=0?'+':''}${Math.round(l.sh)}°</td><td class="num">${l.n}</td></tr>
+      <tr><td>Right ➡</td><td class="num">${Math.round(r.p*100)}%</td><td class="num">${r.sh>=0?'+':''}${Math.round(r.sh)}°</td><td class="num">${r.n}</td></tr></tbody></table></div>`;
+    const dp=r.p-l.p,ds=r.sh-l.sh;
+    if(Math.abs(dp)>=.03)tips.push(`<b>${dp>0?'Right':'Left'}</b> side (looking upwind) had more pressure: ${Math.round(Math.abs(dp)*100)}% faster than usual compared with the other side.`);
+    if(Math.abs(ds)>=4)tips.push(`On the <b>right</b> side the wind was ${ds>0?'veered':'backed'} by ${Math.round(Math.abs(ds))}° compared with the left: ${ds>0?'on that side starboard tack is lifted and port headed, so the right side is favoured in direction':'on that side port tack is lifted and starboard headed, so the left side is favoured in direction'}.`);}
+  if(wi.src==='est')tips.push('⚠️ Mean wind estimated from the tracks: the shifts are relative to it. Enter the real wind for absolute directions.');
+  $('wfTips').innerHTML='<ul>'+tips.map(t=>'<li>'+t+'</li>').join('')+'</ul>';$('wfSides').innerHTML=sidesHtml||'<span class="note">Not enough upwind sailing.</span>';drawWfChart();}
 function renderLegs(){const G=legGroups(),S=riderSummary(G);
   $('legSeg').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===legFilter);b.onclick=()=>{legFilter=b.dataset.v;renderLegs();};});
   const wi=windInfo(win().t0);$('legWind').textContent=`Wind ${Math.round(wi.w)}° · ${wi.src==='est'?'estimated – enter it for better numbers':'entered'}`;
@@ -1648,8 +1740,8 @@ $('shDel').onclick=async()=>{if(!sheets[day])return;delete sheets[day];store.set
 
 /* ================= panels ================= */
 let panel='man';
-function showPanel(p){panel=p;$('ptabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));['man','legs','spd','pol','start','log','setup'].forEach(k=>$('p-'+k).hidden=k!==p);renderPanel();}
-function renderPanel(){({man:renderMan,legs:renderLegs,spd:renderSpd,pol:renderPol,start:renderStart,log:renderLogAll,setup:renderSetup})[panel]();}
+function showPanel(p){panel=p;$('ptabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));['man','legs','wind','spd','pol','start','log','setup'].forEach(k=>$('p-'+k).hidden=k!==p);renderPanel();}
+function renderPanel(){({man:renderMan,legs:renderLegs,wind:renderWind,spd:renderSpd,pol:renderPol,start:renderStart,log:renderLogAll,setup:renderSetup})[panel]();}
 $('ptabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showPanel(b.dataset.p);});
 $('goSetup').onclick=()=>{showPanel('setup');setTimeout(()=>$('ptabs').scrollIntoView({behavior:'smooth'}),50);};
 $('openLog').onclick=()=>{showPanel('log');$('p-log').scrollIntoView({behavior:'smooth'});};
@@ -1679,7 +1771,7 @@ function renderHud(){const H=$('hud'),ft=follow&&visTracks().find(x=>x.id===foll
   const gr=g.createLinearGradient(0,0,0,c.height);gr.addColorStop(0,ft.color+'66');gr.addColorStop(1,ft.color+'00');
   g.beginPath();let on=false,first=0;vals.forEach((v,i)=>{if(v==null)return;if(!on){g.moveTo(X(i),Y(v));on=true;first=i;}else g.lineTo(X(i),Y(v));});
   if(on){g.strokeStyle=ft.color;g.lineWidth=2*d;g.stroke();g.lineTo(X(60),c.height);g.lineTo(X(first),c.height);g.closePath();g.fillStyle=gr;g.fill();}}
-function tickRender(){renderClock();renderLive();draw();drawSpeed();renderHud();}
+function tickRender(){renderClock();renderLive();draw();drawSpeed();renderHud();if(panel==="wind")drawWfChart();}
 
 /* ================= controls ================= */
 $('scrub').addEventListener('input',e=>{rel=+e.target.value;tickRender();});
