@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>IQtraining</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="team.js?v=6"></script>
+<script src="team.js?v=7"></script>
 <style>
 :root,[data-theme="dark"]{
   --bg:#0F1419; --bg2:#151B22; --panel:#182029; --panel2:#182029; --fg:#E6EDF3; --muted:#8B98A5; --line:#2A3540; --water:#122230; --water2:#122230;
@@ -104,7 +104,28 @@ body.rider #goSetup,body.rider [data-p="setup"],body.rider #hNew,body.rider .coa
 .scard .mt{font-size:12px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;align-items:center}
 .scard .go{font-size:20px;color:var(--accent)}
 .empty{padding:16px;border-radius:10px;border:1.5px dashed var(--line);color:var(--muted);font-size:13px;line-height:1.5}
-.coachhd{display:inline-flex;align-items:center;min-height:36px;padding:6px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--fg);text-decoration:none;font-size:13px;font-weight:600}
+.coachhd{display:inline-flex;align-items:center;min-height:32px;padding:5px 10px;border-radius:6px;border:1px solid transparent;background:transparent;color:var(--muted);text-decoration:none;font-size:13px;font-weight:600}
+.coachhd:hover{color:var(--fg);background:var(--bg2);border-color:var(--line)}
+header{padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:2px}
+.brand{display:flex;align-items:baseline;gap:14px;min-width:0}
+.wm{font-size:15px;font-weight:800;letter-spacing:.14em;color:var(--fg)}.wm b{font-weight:400;color:var(--muted);letter-spacing:.14em}
+.crumb{font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.crumb b{color:var(--fg);font-weight:600}
+#days,header .lab{display:none!important}
+.iqa .rl{background:transparent!important;border:1px solid var(--line);color:var(--muted)!important;border-radius:4px!important}
+details.more{position:relative;margin-left:auto}details.more summary{list-style:none;cursor:pointer;padding:2px 8px;border-radius:6px;color:var(--muted);font-size:11px;letter-spacing:1px;border:1px solid var(--line)}
+details.more summary::-webkit-details-marker{display:none}details.more[open] summary{color:var(--fg);background:var(--bg2)}
+details.more .menu{position:absolute;right:0;top:calc(100% + 4px);z-index:30;display:flex;flex-direction:column;gap:4px;padding:6px;min-width:170px;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+details.more .menu button,details.more .menu select{width:100%;text-align:left;justify-content:flex-start;max-width:none!important}
+.trk .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero{background:transparent!important;border:0!important;padding:6px 0 0!important}
+.hero h2{font-size:22px;font-weight:700;letter-spacing:-.2px}
+#hNew summary{list-style:none;cursor:pointer}#hNew summary::-webkit-details-marker{display:none}#hNew summary h2{font-size:15px;margin:0;display:flex;align-items:baseline;gap:6px;justify-content:flex-start}#hNew summary h2 small{margin-left:auto}#hNew summary h2::before{content:'+ ';color:var(--accent)}#hNew[open] summary h2::before{content:'– '}#hNew[open] summary{margin-bottom:10px}
+.hgrid.one{grid-template-columns:minmax(0,1fr)}.hgrid.one>div:nth-child(2){display:none}.hgrid.one .hsec{display:none}
+.windwarn{color:var(--muted)!important}
+@media(max-width:700px){header{flex-wrap:nowrap;gap:8px}header>.bar{flex-wrap:nowrap;overflow-x:auto;gap:2px;scrollbar-width:none}header>.bar::-webkit-scrollbar{display:none}
+  #asRider,.iqa .who,.iqa .rl,#theme{display:none!important}.crumb{max-width:42vw}.wm{font-size:13px}#hNew summary h2 small{display:none}.coachhd{padding:5px 8px;white-space:nowrap}}
+.delEv{border:0!important;background:transparent!important;color:var(--muted)!important;padding:2px 4px!important}.delEv:hover{color:var(--bad)!important}
+.autoBtn{border-style:solid!important;border-width:1px!important}
 .coachlink{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;text-decoration:none;color:var(--fg);background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 22%,transparent),color-mix(in srgb,var(--accent2) 22%,transparent));border:1px solid color-mix(in srgb,var(--accent) 40%,transparent)}
 .coachlink span:first-child{font-size:22px}.coachlink span:nth-child(2){flex:1}.coachlink small{color:var(--muted)}
 .windbox{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;padding:3px 4px 3px 10px;border-radius:8px;background:var(--panel);border:1px solid var(--line)}
@@ -223,18 +244,15 @@ tbody tr.sel{background:color-mix(in srgb,var(--accent) 16%,transparent)}
 <body>
 <div class="wrap">
   <header>
-    <div class="brand">
-      <div class="logo" aria-hidden="true"><svg width="26" height="26" viewBox="0 0 26 26"><path d="M13 2 L13 19 L4 19 Z" fill="#04121B" opacity=".9"/><path d="M14.5 5 L21 19 L14.5 19 Z" fill="#04121B" opacity=".55"/><path d="M3 21.5 Q13 25 23 21.5" stroke="#04121B" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
-      <div><h1>IQ<span>training</span></h1><div class="sub">Training analysis · tracks, manoeuvres, speed and coach log</div></div>
-    </div>
-    <div class="bar"><div class="bar" id="days" role="group" aria-label="Day"></div><button class="coachhd" id="goHome">Home</button><button class="coachhd" id="asRider" hidden title="See the app as a rider sees it">View as rider</button><span id="auth"></span><button class="coachhd" id="goSetup" style="cursor:pointer;border-color:var(--accent)">Setup · coach sheet</button><a class="coachhd" href="sessione.html" target="_blank" rel="noopener" title="Open the coach page for the water">🚩 Coach page</a><button class="icon-btn" id="theme" aria-label="Switch light or dark theme">☀</button></div>
+    <div class="brand"><div class="wm">IQ<b>TRAINING</b></div><span class="crumb" id="crumb"></span></div>
+    <div class="bar"><div class="bar" id="days" role="group" aria-label="Day"></div><button class="coachhd" id="goHome">Home</button><button class="coachhd" id="asRider" hidden title="See the app as a rider sees it">View as rider</button><span id="auth"></span><button class="coachhd" id="goSetup">Setup</button><a class="coachhd" href="sessione.html" target="_blank" rel="noopener" title="Open the coach page for the water">Coach page</a><button class="icon-btn" id="theme" aria-label="Switch light or dark theme">☀</button></div>
   </header>
   <div class="status" id="teamStatus" hidden></div>
   <section id="home" hidden>
     <div class="hero"><div><div class="lab" id="hDate"></div><h2 id="hHello">Welcome</h2><div class="note" id="hSub"></div></div>
       <div class="bar" id="hActions"></div></div>
-    <div class="card" id="hNew">
-      <h2>Create an event <small>a training day or a regatta</small></h2>
+    <details class="card" id="hNew">
+      <summary><h2>New event <small>a training day or a regatta · events are also created automatically when you upload tracks</small></h2></summary>
       <form class="bar" id="hNewForm">
         <label class="lab" for="hNewDay">Day</label><input type="date" id="hNewDay" required>
         <label class="lab" for="hNewName">Name / place</label><input type="text" id="hNewName" placeholder="e.g. Imperia – starts training" style="flex:1;min-width:200px" maxlength="80">
@@ -242,7 +260,7 @@ tbody tr.sel{background:color-mix(in srgb,var(--accent) 16%,transparent)}
         <button type="submit" class="primary">＋ Create event</button><span class="note" id="hNewMsg"></span>
       </form>
       <div class="note">Without the coach text the event has no races or marks, and the wind is estimated from the riders’ tracks (you can type it in the event later).</div>
-    </div>
+    </details>
     <div class="hgrid">
       <div><h3 class="hsec">Events</h3><div class="slist" id="hTeam"></div></div>
       <div><h3 class="hsec">My sessions</h3><div class="slist" id="hMine"></div><div class="tiles" id="hTiles" style="margin-top:12px"></div></div>
@@ -296,7 +314,7 @@ tbody tr.sel{background:color-mix(in srgb,var(--accent) 16%,transparent)}
           <button id="rgB" title="Set range end at the cursor">End here ⟧</button>
           <button id="rgZoom" aria-pressed="false">Zoom</button>
           <button id="rgClear">Clear</button>
-          <button id="noteHere" title="Write a coach-log note linked to this moment or range">📌 Note</button>
+          <button id="noteHere" title="Write a coach-log note linked to this moment or range">Note</button>
         </div>
         <div class="chartwrap"><canvas id="spdChart" aria-label="Speed over time"></canvas></div>
       </div>
@@ -373,7 +391,7 @@ tbody tr.sel{background:color-mix(in srgb,var(--accent) 16%,transparent)}
     <div class="card"><h2>Analysis <small>automatic, from the numbers below</small></h2><div id="legTips" class="tips"></div></div>
     <div class="card" id="askCard"><h2>Ask Claude <small>about this session</small></h2>
       <textarea id="askQ" rows="3" placeholder="e.g. Why am I slower than Roger upwind? What should I work on downwind?"></textarea>
-      <div class="bar" style="margin-top:8px"><button id="askGo" class="primary">🤖 Ask Claude</button><button id="askCopy">Copy data</button><span class="note" id="askMsg"></span></div>
+      <div class="bar" style="margin-top:8px"><button id="askGo" class="primary">Ask Claude</button><button id="askCopy">Copy data</button><span class="note" id="askMsg"></span></div>
       <div class="note">Opens Claude with your question and the numbers of this session (legs, speed, VMG, TWA, manoeuvres). Nothing is sent until you press send there.</div></div>
     <div id="legList"></div>
     <div class="note">A leg is a stretch of at least 90 s sailed upwind (TWA under 80°) or downwind (TWA over 100°); tacks and gybes inside it do not break it. Legs sailed at the same time by several athletes are compared together. VMG = metres made good towards (upwind) or away from (downwind) the wind, divided by the time. The wind is the coach’s if entered, otherwise estimated from the tracks: enter it for reliable numbers.</div>
@@ -409,7 +427,7 @@ tbody tr.sel{background:color-mix(in srgb,var(--accent) 16%,transparent)}
       <table><thead><tr><th>Athlete</th><th>Line crossing</th><th>Position on line</th><th class="num">Speed at start</th><th class="num">Speed −10 s</th><th class="num">At mark 1</th><th class="num">Gap</th></tr></thead>
       <tbody id="res"></tbody></table>
     </div>
-    <div class="note">Line crossing: seconds after the start (negative = early). Position on line: 0% = pin, 100% = committee boat. Speed −10 s: speed 10 seconds before crossing. At mark 1: time from the start to the closest point to mark 1. 14 Nov: start time estimated from the first athlete crossing at full speed; 15 Nov: logged on the water and checked against the tracks.</div>
+    <div class="note">Line crossing: seconds after the start (negative = early). Position on line: 0% = pin, 100% = committee boat. Speed −10 s: speed 10 seconds before crossing. At mark 1: time from the start to the closest point to mark 1.</div>
   </section>
 
   <section class="panel" id="p-setup" role="tabpanel" hidden>
@@ -422,14 +440,14 @@ tbody tr.sel{background:color-mix(in srgb,var(--accent) 16%,transparent)}
       <h2>Team <small>admin only · roles</small></h2>
       <div class="note">Admin: everything. Coach: events, sheets, log, delete any track. Rider: loads own tracks, writes the log. Blocked: no access.</div>
       <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="accOwn"> Riders see only the sessions where they have a track (off = they see every session)</label>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px"><button id="blockAll" class="danger">⛔ Block everyone except me</button><span class="note" id="blockMsg"></span></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px"><button id="blockAll" class="danger">Block everyone except me</button><span class="note" id="blockMsg"></span></div>
       <div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Since</th></tr></thead><tbody id="teamRows"></tbody></table></div>
       <div class="bar"><button id="impPub">Move the published tracks into the team database</button><span class="note" id="impMsg">Copies the 14, 15 and 17 Nov tracks into the private database, so they can be removed from the public site.</span></div>
     </div>
     <div class="card">
       <h2>Session sheet <small id="shWhere"></small></h2>
       <div class="note" id="shState"></div>
-      <a class="coachlink" href="sessione.html" target="_blank" rel="noopener"><span>🚩</span><span><b>Open the coach page</b><br><small>On the water, with GPS: start, finish, wind and marks → “Copia per IQtraining”</small></span><span>↗</span></a>
+      <a class="coachlink" href="sessione.html" target="_blank" rel="noopener"><span></span><span><b>Open the coach page</b><br><small>On the water, with GPS: start, finish, wind and marks → “Copia per IQtraining”</small></span><span>↗</span></a>
       <div class="note">The coach’s sheet sets, for every race, the start (and finish) time, sequence, wind and — if the coach logged them — pin, committee boat and mark 1. Paste the text from the coach page and press <b>Read sheet</b>, or just type the races in the table. If there was no coach, leave this empty and type the wind in the wind box at the top.</div>
       <textarea id="shText" rows="6" placeholder="Paste the coach's session sheet here" style="width:100%;resize:vertical"></textarea>
       <div class="bar"><button id="shRead" class="primary">Read &amp; save sheet</button><button id="shAdd">+ Add race</button><span style="flex:1"></span><span class="note" id="shMsg"></span></div>
@@ -1108,10 +1126,10 @@ function sessCard(dd,g,k,n){const i=dayInfo(dd,g),dt=new Date(dd+'T12:00:00Z');c
   b.querySelector('.tt').textContent=(i.name||('Training · '+fmtDay(dd)))+(n>1?' · session '+k+' of '+n:'');if(g)b.dataset.g=g.id;if(dd===todayStr()){const t=document.createElement('span');t.className='chip';t.textContent='TODAY';t.style.cssText='margin-left:8px;background:var(--accent);color:#04121B;border:0';b.querySelector('.tt').appendChild(t);}
   const mt=b.querySelector('.mt');const add=(t,c)=>{const x=document.createElement('span');x.className='chip';x.textContent=t;if(c)x.style.borderColor=c;mt.appendChild(x);};
   add(i.names.length?i.names.length+' rider'+(i.names.length>1?'s':''):'no tracks yet');if(i.nr)add(i.nr+' race'+(i.nr>1?'s':''));
-  if(i.t0)add(fmtHM(i.t0)+'–'+fmtHM(i.t1));if(i.mine)add('✓ your track','var(--good)');
+  if(i.t0)add(fmtHM(i.t0)+'–'+fmtHM(i.t1));if(i.mine&&!(window.IQ&&IQ.isStaff()))add('your track','var(--good)');
   if(i.names.length){const n=document.createElement('span');n.textContent=i.names.slice(0,5).join(', ')+(i.names.length>5?'…':'');mt.appendChild(n);}
   b.onclick=()=>openDay(dd,g&&g.id);
-  if(window.IQ&&IQ.ok&&IQ.isStaff()){const w=document.createElement('div');w.style.cssText='display:flex;flex-direction:column;gap:4px';const del=document.createElement('button');del.className='x';del.textContent='Delete event';del.style.cssText='font-size:11.5px;min-height:28px;align-self:flex-end';
+  if(window.IQ&&IQ.ok&&IQ.isStaff()){const w=document.createElement('div');w.style.cssText='display:flex;flex-direction:column;gap:4px';const del=document.createElement('button');del.className='x delEv';del.textContent='Delete event';del.style.cssText='font-size:11.5px;min-height:24px;align-self:flex-end';
     del.onclick=ev=>{ev.stopPropagation();deleteEvent(dd,del);};w.append(b,del);return w;}
   return b;}
 async function deleteEvent(dd,btn){const i=dayInfo(dd);const ownTracks=tracks.filter(t=>t.day===dd&&t.shared);const logs=logDocs.filter(e=>e.day===dd);
@@ -1137,11 +1155,12 @@ $('hNewForm').addEventListener('submit',async ev=>{ev.preventDefault();const d=$
   catch(e){$('hNewMsg').textContent='Not created: '+(e.message||e.code||'error');}});
 function renderHome(){renderNew();const IQx=window.IQ;const nm=IQx&&IQx.profile&&IQx.profile.name;
   $('hDate').textContent=new Intl.DateTimeFormat(LOC,{weekday:'long',day:'numeric',month:'long',timeZone:TZ}).format(Date.now());
-  $('hHello').textContent=nm?'Hi '+nm.split(' ')[0]+' 👋':'Welcome to IQtraining';
-  $('hSub').textContent=nm?(IQx.role==='admin'?'Team admin':IQx.role==='coach'?'Coach':'Rider')+' · your sessions and the team’s, all in one place.':'Sign in (top right) to load your tracks and see the whole team’s sessions.';
+  $('hHello').textContent=nm?'Events':'Events';
+  $('hSub').textContent='Training sessions and regattas, most recent first.';
+  {const mine=!!(IQx&&IQx.user&&IQx.role==='rider');document.querySelector('.hgrid').classList.toggle('one',!mine);}
   const A=$('hActions');A.innerHTML='';const btn=(t,f,primary)=>{const b=document.createElement('button');b.textContent=t;if(primary)b.className='primary';b.onclick=f;A.appendChild(b);};
-  btn('⬆ Upload my track',()=>$('hFile').click(),true);
-  const cl=document.createElement('a');cl.className='coachhd';cl.href='sessione.html';cl.target='_blank';cl.rel='noopener';cl.textContent='🚩 Coach page';A.appendChild(cl);
+  btn('Upload tracks',()=>$('hFile').click(),true);
+
   const days=allDays().slice().sort().reverse();
   const mine=myId?days.filter(dd=>dayInfo(dd).mine):[];
   // my stats
@@ -1154,7 +1173,7 @@ function renderHome(){renderNew();const IQx=window.IQ;const nm=IQx&&IQx.profile&
   if(!myId)M.innerHTML='<div class="empty">Sign in to see your sessions here.</div>';
   else if(!mine.length)M.innerHTML='<div class="empty">No tracks of yours yet. Press <b>Upload my track</b> after sailing: it joins the right session by itself.</div>';
   else mine.forEach(dd=>M.appendChild(sessCard(dd)));
-  const Tm=$('hTeam');Tm.innerHTML='';if(!days.length)Tm.innerHTML=isRider()?'<div class="empty">Upload your track (⬆ above): you will see the session you sailed, with everyone who was on the water with you.</div>':'<div class="empty">No events yet: create the first one above.</div>';else days.forEach(dd=>{const gs=groupsOf(dd);if(gs.length>1)gs.forEach((g,i)=>Tm.appendChild(sessCard(dd,g,i+1,gs.length)));else Tm.appendChild(sessCard(dd));});}
+  const Tm=$('hTeam');Tm.innerHTML='';if(!days.length)Tm.innerHTML=isRider()?'<div class="empty">Upload your track (above): you will see the session you sailed, with everyone who was on the water with you.</div>':'<div class="empty">No events yet: create the first one above.</div>';else days.forEach(dd=>{const gs=groupsOf(dd);if(gs.length>1)gs.forEach((g,i)=>Tm.appendChild(sessCard(dd,g,i+1,gs.length)));else Tm.appendChild(sessCard(dd));});}
 $('hFile').addEventListener('change',e=>{const f=Array.from(e.target.files);e.target.value='';if(f.length){loadFiles(f).then(()=>openDay(day));}});
 $('goHome').onclick=()=>{location.hash='home';};
 function selectDay(dd){day=dd;grp=pendingGrp;pendingGrp=null;store.set('day',dd);const rs=racesOfDay(dd);selectRace(rs.length?rs[0]:null);}
@@ -1235,7 +1254,7 @@ function durSel(){const ce=coachEnd(race),de=ce?null:detectEnd(race);const auto=
 function windBox(){const t=race?gunMs(race):curT(),wi=windInfo(t),key=race?race.key:'day:'+day,est=race?estimateAt(gunMs(race)):estimateAt(curT());
   const lab={app:'set in app',water:'logged on the water',sheet:'coach’s sheet',race:wi.r?'from R'+wi.r.n:'from race',est:'estimated',none:'no wind'}[wi.src];
   const check=(wi.src!=='est'&&est!=null)?`<span class="note">tracks suggest ${est}°${Math.abs(wrap(est-wi.w))>20?' <span class="warn">— check it</span>':''}</span>`:'';
-  const warn=wi.src==='est'||wi.src==='none'?`<span class="windwarn">⚠ No wind entered${wi.src==='est'?': this is an estimate from the tracks (often ±10°)':''}. Type the wind in for accurate angles — always recommended. Coach on the water? Use the <a href="sessione.html" target="_blank" rel="noopener" style="color:inherit">coach page</a>.</span>`:'';
+  const warn=wi.src==='est'||wi.src==='none'?`<span class="windwarn">${wi.src==='est'?'Estimated from the tracks (±10°).':'No wind entered.'} Enter the measured direction for accurate angles.</span>`:'';
   const note=race&&race.windNote&&(wi.src==='water'||wi.src==='sheet')?` <span class="note">(${esc(race.windNote)})</span>`:'';
   return `<span class="windbox"><span class="lab">Wind${race?'':' (day)'}</span><input type="number" id="wIn" min="0" max="359" step="any" inputmode="decimal" value="${wi.src==='none'?'':Math.round(wi.w*10)/10}" aria-label="Wind direction in degrees">°<span class="src ${wi.src}">${lab}</span>${windSet[key]!=null?'<button id="wAuto" title="Remove the value set in the app">Reset</button>':''}${note} ${check}${warn}</span>`;}
 function renderTiles(){const el=$('tiles');const rows=visTracks().map(tr=>({tr,s:stats(tr),m:maneuvers(tr)}));
@@ -1272,8 +1291,8 @@ function renderList(){const L=$('trkList');L.innerHTML='';const list=dayTracks()
     row.append(cb,dt,nm,db_,rn,nh);
     // coach uploads for an athlete: assign the track so that the athlete sees this session
     if(tr.shared&&canWrite&&window.IQ&&IQ.isStaff()){const as=document.createElement('select');as.className='x asg';as.title='Athlete this track belongs to: he/she will see this session';
-      const opts=(roster||[]).filter(p=>p.role!=='blocked');as.innerHTML='<option value="">👤 assign…</option>'+opts.map(p=>`<option value="${esc(p.id)}">👤 ${esc(p.name||p.email)}</option>`).join('');
-      as.value=tr.athlete||'';if(tr.athlete&&!opts.some(p=>p.id===tr.athlete))as.insertAdjacentHTML('beforeend',`<option value="${esc(tr.athlete)}" selected>👤 assigned</option>`);
+      const opts=(roster||[]).filter(p=>p.role!=='blocked');as.innerHTML='<option value="">Assign to…</option>'+opts.map(p=>`<option value="${esc(p.id)}">${esc(p.name||p.email)}</option>`).join('');
+      as.value=tr.athlete||'';if(tr.athlete&&!opts.some(p=>p.id===tr.athlete))as.insertAdjacentHTML('beforeend',`<option value="${esc(tr.athlete)}" selected>assigned</option>`);
       as.onchange=async()=>{const uid=as.value||null;try{await dbRef.collection('tracks').doc(tr.id.slice(3)).update({athlete:uid});tr.athlete=uid;
           const p=opts.find(x=>x.id===uid);if(p&&p.name&&/[_\d]/.test(tr.name)){tr.name=p.name;shareRename(tr,p.name);}renderList();}catch(e){$('loadMsg').textContent='Not saved: '+(e.message||e);}};
       if(!roster)loadRoster();row.append(as);}
@@ -1281,7 +1300,9 @@ function renderList(){const L=$('trkList');L.innerHTML='';const list=dayTracks()
     if(canRm){const x=document.createElement('button');x.className='x edit';x.textContent='Delete';x.title=tr.shared?'Delete this track for the whole team':'Delete this track';
       x.onclick=()=>{if(!x.dataset.c){x.dataset.c=1;x.textContent='Sure?';x.classList.add('bad');setTimeout(()=>{if(x.isConnected){delete x.dataset.c;x.textContent='Delete';x.classList.remove('bad');}},4000);return;}
         if(tr.shared)shareDelete(tr);else{tracks=tracks.filter(t=>t!==tr);saveTracks();cache.clear();allRender();draw();}};row.append(x);}
-    if(tr.shared){const sh=document.createElement('span');sh.title='Shared with the team';sh.textContent='👥';sh.style.fontSize='11px';nm.after(sh);}
+    {const ed=[...row.querySelectorAll('.edit,select.asg')];if(ed.length){const dt=document.createElement('details');dt.className='more';dt.innerHTML='<summary aria-label="More actions for '+esc(tr.name)+'">•••</summary>';
+      const mn=document.createElement('div');mn.className='menu';ed.forEach(x=>mn.appendChild(x));dt.appendChild(mn);row.appendChild(dt);
+      dt.addEventListener('toggle',()=>{if(dt.open)document.querySelectorAll('details.more[open]').forEach(o=>{if(o!==dt)o.open=false;});});}}
     L.appendChild(row);});
   const hid=tracks.filter(t=>t.day===day&&hidden(t));
   if(hid.length){const h=document.createElement('div');h.className='note';h.style.marginTop='6px';h.innerHTML='<b>Not in this session</b>';L.appendChild(h);
@@ -1411,7 +1432,7 @@ function legTips(G,S){const tips=[];const best=(k,f)=>{const v=S.filter(r=>r[k]&
       tips.push(`<b>${nm}</b> ${W}: ${f1(dv)} kn of VMG less than the best (≈ ${lost} m per minute)${why.length?' – '+why.join('; '):''}.`);});});
   S.forEach(r=>{const g=r.up;if(!g)return;const ls=G.flatMap(x=>x.legs).filter(l=>l.tr===r.tr&&l.type==='up'&&l.vmgP!=null&&l.vmgS!=null);if(!ls.length)return;
     const p=ls.reduce((a,l)=>a+l.vmgP,0)/ls.length,sb=ls.reduce((a,l)=>a+l.vmgS,0)/ls.length;if(Math.abs(p-sb)>.6)tips.push(`<b>${esc(r.tr.name)}</b> upwind is ${f1(Math.abs(p-sb))} kn better on ${p>sb?'port':'starboard'} tack: work on the other one (or the wind was shifting).`);});
-  if(windInfo(win().t0).src==='est')tips.push('⚠️ Wind estimated from the tracks: enter the real wind direction (Session wind box) for more reliable VMG and TWA.');
+  if(windInfo(win().t0).src==='est')tips.push('Wind estimated from the tracks: enter the real wind direction (Session wind box) for more reliable VMG and TWA.');
   return tips;}
 function legData(G,S){const L=[];const w=win();L.push(`IQtraining session ${day} ${fmtHM(w.t0)}-${fmtHM(w.t1)}${race?' race R'+race.n:''}. Windsurf foil (iQFOiL). Wind ${Math.round(windAt(w.t0))}° (${windInfo(w.t0).src==='est'?'estimated from tracks':'entered'}). Foiling threshold ${foilThr} kn.`);
   L.push('Per athlete (time-weighted over legs): athlete | upwind legs, VMG kn, avg speed kn, avg TWA, foiling %, tacks/min | downwind legs, VMG, speed, TWA, foiling %, gybes/min');
@@ -1499,7 +1520,7 @@ function renderWind(){$('wfOn').checked=wfOn;$('wfWin').value=wfWin;$('wfCell').
     const dp=r.p-l.p,ds=r.sh-l.sh;
     if(Math.abs(dp)>=.03)tips.push(`<b>${dp>0?'Right':'Left'}</b> side (looking upwind) had more pressure: ${Math.round(Math.abs(dp)*100)}% faster than usual compared with the other side.`);
     if(Math.abs(ds)>=4)tips.push(`On the <b>right</b> side the wind was ${ds>0?'veered':'backed'} by ${Math.round(Math.abs(ds))}° compared with the left: ${ds>0?'on that side starboard tack is lifted and port headed, so the right side is favoured in direction':'on that side port tack is lifted and starboard headed, so the left side is favoured in direction'}.`);}
-  if(wi.src==='est')tips.push('⚠️ Mean wind estimated from the tracks: the shifts are relative to it. Enter the real wind for absolute directions.');
+  if(wi.src==='est')tips.push('Mean wind estimated from the tracks: the shifts are relative to it. Enter the real wind for absolute directions.');
   $('wfTips').innerHTML='<ul>'+tips.map(t=>'<li>'+t+'</li>').join('')+'</ul>';$('wfSides').innerHTML=sidesHtml||'<span class="note">Not enough upwind sailing.</span>';drawWfChart();}
 function renderLegs(){const G=legGroups(),S=riderSummary(G);
   $('legSeg').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===legFilter);b.onclick=()=>{legFilter=b.dataset.v;renderLegs();};});
@@ -1722,10 +1743,10 @@ async function renderTeam(){const c=$('teamCard');if(!(window.IQ&&IQ.role==='adm
     tr.children[0].textContent=p.name||'';tr.children[1].textContent=p.email||'';const sel=tr.querySelector('select');sel.value=p.role;sel.disabled=p.id===IQ.user.id;
     sel.onchange=async()=>{try{await IQ.setRole(p.id,sel.value);}catch(e){alertMsg('Role not changed: '+(e.message||e));sel.value=p.role;}};tb.appendChild(tr);});}
 $('accOwn').onchange=async e=>{try{await dbRef.doc('config/access').set({onlyOwn:e.target.checked});}catch(err){e.target.checked=onlyOwn;}};
-$('blockAll').onclick=async e=>{const b=e.currentTarget;if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Tap again to block everyone';setTimeout(()=>{b.dataset.armed='';b.textContent='⛔ Block everyone except me';},4000);return;}
+$('blockAll').onclick=async e=>{const b=e.currentTarget;if(b.dataset.armed!=='1'){b.dataset.armed='1';b.textContent='Tap again to block everyone';setTimeout(()=>{b.dataset.armed='';b.textContent='Block everyone except me';},4000);return;}
   b.disabled=true;const list=(await IQ.team()).filter(p=>p.id!==IQ.user.id&&p.role!=='blocked');let n=0,err=0;
   for(const p of list){try{await IQ.setRole(p.id,'blocked');n++;}catch(_){err++;}}
-  $('blockMsg').textContent=`${n} account${n===1?'':'s'} blocked`+(err?`, ${err} failed`:'')+'. You can re-enable anyone from the Role column.';b.disabled=false;b.dataset.armed='';b.textContent='⛔ Block everyone except me';renderTeam();};
+  $('blockMsg').textContent=`${n} account${n===1?'':'s'} blocked`+(err?`, ${err} failed`:'')+'. You can re-enable anyone from the Role column.';b.disabled=false;b.dataset.armed='';b.textContent='Block everyone except me';renderTeam();};
 $('impPub').onclick=async()=>{if(logMode!=='db'){$('impMsg').textContent='Sign in first.';return;}const pub=tracks.filter(t=>t.id.startsWith('pub-'));let n=0,skip=0;
   $('impPub').disabled=true;for(const tr of pub){if(tracks.some(x=>x.shared&&x.day===tr.day&&x.name===tr.name)){skip++;continue;}
     try{await shareTrack(tr);n++;$('impMsg').textContent='Copied '+n+' of '+pub.length+'…';}catch(e){$('impMsg').textContent='Stopped: '+(e.message||e.code||'error');$('impPub').disabled=false;return;}}
@@ -1784,7 +1805,7 @@ $('seqSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!
 $('theme').onclick=()=>{root.dataset.theme=isDark()?'light':'dark';store.set('theme',root.dataset.theme);$('theme').textContent=isDark()?'☀':'☾';allRender();draw();};
 $('theme').textContent=isDark()?'☀':'☾';
 
-function allRender(){syncAuto();if(pageView==='home'){renderHome();renderDays();return;}const nm=allMans().length;$('cMan').textContent=nm?'('+nm+')':'';renderDays();renderTabs();renderStrip();renderTiles();renderList();renderLive();renderClock();renderRange();drawSpeed();renderPanel();renderMini();if(panel!=='log')renderLogForm();}
+function allRender(){syncAuto();{const c=$('crumb');if(c){if(pageView==='home')c.textContent='';else{const i=dayInfo(day);c.innerHTML='/ <b>'+esc(i.name||('Training · '+fmtDay(day)))+'</b>';}}}if(pageView==='home'){renderHome();renderDays();return;}const nm=allMans().length;$('cMan').textContent=nm?'('+nm+')':'';renderDays();renderTabs();renderStrip();renderTiles();renderList();renderLive();renderClock();renderRange();drawSpeed();renderPanel();renderMini();if(panel!=='log')renderLogForm();}
 function renderHud(){const H=$('hud'),ft=follow&&visTracks().find(x=>x.id===follow);if(!ft){H.hidden=true;return;}H.hidden=false;const t=curT(),st=steady(ft,t),h=posAt(ft,t);
   $('hudDot').style.background=ft.color;$('hudDot').style.color=ft.color;$('hudName').textContent=ft.name;
   if(!st||!h){['hudSpd','hudTwa','hudVmg','hudCog','hudDist'].forEach(k=>$(k).textContent='—');$('hudFoil').textContent='';return;}

@@ -62,7 +62,7 @@ IQ.mountAuth=function(el,lang){const it=lang==='it';const T=(en,i)=>it?i:en;
   el.classList.add('iqa');
   if(!IQ.sb){el.innerHTML='';return;}
   if(IQ.user){const nm=(IQ.profile&&IQ.profile.name)||IQ.user.email;
-    el.innerHTML=`<span class="who">👤 <b></b></span><span class="rl">${IQ.role||'?'}</span><button class="coachhd" type="button">${T('Sign out','Esci')}</button>`;
+    el.innerHTML=`<span class="who"><b></b></span><span class="rl">${IQ.role||'?'}</span><button class="coachhd" type="button">${T('Sign out','Esci')}</button>`;
     el.querySelector('b').textContent=nm;el.querySelector('button').onclick=()=>IQ.signOut();
     if(IQ.role==='blocked'){const s=document.createElement('span');s.className='who';s.textContent=T('Access blocked by the admin','Accesso bloccato dall’amministratore');el.appendChild(s);}
     return;}
