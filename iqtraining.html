@@ -899,19 +899,19 @@ function draw3d(){resize();const d=devicePixelRatio||1,W=cv.width,H=cv.height;ct
 function rot2inv(q){const a=windUp?rad(viewWind()):0,c=Math.cos(-a),s=Math.sin(-a);return {x:q.x*c-q.y*s,y:q.x*s+q.y*c};}
 /* ---- base map under the tracks: CARTO (light/dark, OpenStreetMap data) or Esri satellite, drawn faint ---- */
 let baseMap=store.get('baseMap','map');const tileCache=new Map();let tileRedraw=null;
-const TILE={map:(z,x,y)=>`https://${'abcd'[(x+y)%4]}.basemaps.cartocdn.com/${isDark()?'dark_all':'light_all'}/${z}/${x}/${y}.png`,
+const TILE={map:(z,x,y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/${isDark()?'World_Dark_Gray_Base':'World_Light_Gray_Base'}/MapServer/tile/${z}/${y}/${x}`,
   sat:(z,x,y)=>`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`};
-const TILE_ATTR={map:'© OpenStreetMap contributors © CARTO',sat:'Imagery © Esri, Maxar, Earthstar Geographics'};
+const TILE_ATTR={map:'Esri, HERE, Garmin, © OpenStreetMap contributors',sat:'Imagery © Esri, Maxar, Earthstar Geographics'};
 function tileImg(url){let im=tileCache.get(url);if(!im){im=new Image();im.onload=()=>{clearTimeout(tileRedraw);tileRedraw=setTimeout(()=>{if(!playing)draw();},60);};im.src=url;tileCache.set(url,im);
   if(tileCache.size>600){const k=tileCache.keys().next().value;tileCache.delete(k);}}return im;}
 function drawBasemap(d){const W=cv.width,H=cv.height,toW=(sx,sy)=>rot2inv({x:(sx-W/2)/view.s+view.cx,y:-(sy-H/2)/view.s+view.cy});
   const cs=[toW(0,0),toW(W,0),toW(0,H),toW(W,H)].map(llOf),lat0=(cs[0].lat+cs[3].lat)/2;
-  let z=Math.round(Math.log2(156543*Math.cos(rad(lat0))*view.s/d));z=Math.max(3,Math.min(baseMap==='sat'?18:19,z));const n=2**z;
+  let z=Math.round(Math.log2(156543*Math.cos(rad(lat0))*view.s/d));z=Math.max(3,Math.min(baseMap==='sat'?18:16,z));const n=2**z;
   const tx=lon=>(lon+180)/360*n,ty=lat=>(1-Math.log(Math.tan(rad(lat))+1/Math.cos(rad(lat)))/Math.PI)/2*n;
   const x0=Math.floor(Math.min(...cs.map(c=>tx(c.lon)))),x1=Math.floor(Math.max(...cs.map(c=>tx(c.lon)))),y0=Math.floor(Math.min(...cs.map(c=>ty(c.lat)))),y1=Math.floor(Math.max(...cs.map(c=>ty(c.lat))));
   if((x1-x0+1)*(y1-y0+1)>120)return;
   const ll=(x,y)=>({lat:deg(Math.atan(Math.sinh(Math.PI*(1-2*y/n)))),lon:x/n*360-180});
-  ctx.save();ctx.globalAlpha=baseMap==='sat'?.55:(isDark()?.6:.75);
+  ctx.save();ctx.globalAlpha=baseMap==='sat'?.55:(isDark()?.85:.85);
   for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++){const im=tileImg(TILE[baseMap](z,((x%n)+n)%n,y));if(!im.complete||!im.naturalWidth)continue;
     const a=scr(xy(ll(x,y))),b=scr(xy(ll(x+1,y))),c=scr(xy(ll(x,y+1)));
     ctx.setTransform((b.x-a.x)/256,(b.y-a.y)/256,(c.x-a.x)/256,(c.y-a.y)/256,a.x,a.y);ctx.drawImage(im,0,0,256.6,256.6);}
