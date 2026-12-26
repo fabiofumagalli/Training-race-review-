@@ -52,10 +52,10 @@ IQ.setName=async name=>{const {error}=await IQ.sb.from('profiles').update({name}
 IQ.mountAuth=function(el,lang){const it=lang==='it';const T=(en,i)=>it?i:en;
   const css=`.iqa{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.iqa button{font:inherit;cursor:pointer}
 .iqa-dlg{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
-.iqa-box{width:100%;max-width:380px;background:var(--panel,#0E2130);color:var(--fg,#E9F3F9);border:1px solid var(--line,#1F3A4E);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px;font-family:inherit}
-.iqa-box h3{margin:0;font-size:20px}.iqa-box input{font:inherit;color:inherit;background:var(--bg2,#0A1A26);border:1px solid var(--line,#1F3A4E);border-radius:10px;padding:10px 12px;width:100%;box-sizing:border-box}
-.iqa-box .row{display:flex;gap:8px}.iqa-box .row button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line,#1F3A4E);background:var(--bg2,#0A1A26);color:inherit}
-.iqa-box .row button.p{background:linear-gradient(135deg,#3DD6F5,#7C5CFF);color:#04121B;border:0;font-weight:700}
+.iqa-box{width:100%;max-width:380px;background:var(--panel,#182029);color:var(--fg,#E9F3F9);border:1px solid var(--line,#2A3540);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px;font-family:inherit}
+.iqa-box h3{margin:0;font-size:20px}.iqa-box input{font:inherit;color:inherit;background:var(--bg2,#151B22);border:1px solid var(--line,#2A3540);border-radius:10px;padding:10px 12px;width:100%;box-sizing:border-box}
+.iqa-box .row{display:flex;gap:8px}.iqa-box .row button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line,#2A3540);background:var(--bg2,#151B22);color:inherit}
+.iqa-box .row button.p{background:#4C9AFF;color:#fff;border:0;font-weight:700}
 .iqa-box .m{font-size:13px;min-height:18px;color:var(--warn,#F7B740)}.iqa-box .n{font-size:12px;opacity:.75;line-height:1.4}
 .iqa .who{font-size:13px}.iqa .who b{font-weight:700}.iqa .rl{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:rgba(61,214,245,.18);color:#3DD6F5}`;
   if(!document.getElementById('iqa-css')){const s=document.createElement('style');s.id='iqa-css';s.textContent=css;document.head.appendChild(s);}
@@ -66,7 +66,7 @@ IQ.mountAuth=function(el,lang){const it=lang==='it';const T=(en,i)=>it?i:en;
     el.querySelector('b').textContent=nm;el.querySelector('button').onclick=()=>IQ.signOut();
     if(IQ.role==='blocked'){const s=document.createElement('span');s.className='who';s.textContent=T('Access blocked by the admin','Accesso bloccato dall’amministratore');el.appendChild(s);}
     return;}
-  el.innerHTML=`<button class="coachhd" type="button" style="border-color:#3DD6F5">🔐 ${T('Sign in','Accedi')}</button>`;
+  el.innerHTML=`<button class="coachhd" type="button" style="border-color:#3DD6F5">${T('Sign in','Accedi')}</button>`;
   el.querySelector('button').onclick=()=>{
     const d=document.createElement('div');d.className='iqa-dlg';
     d.innerHTML=`<form class="iqa-box"><h3>${T('Sign in to IQtraining','Accedi a IQtraining')}</h3>
@@ -87,29 +87,32 @@ IQ.mountAuth=function(el,lang){const it=lang==='it';const T=(en,i)=>it?i:en;
 };
 
 /* full-screen gate: nothing of the page is shown until the person is signed in with an active profile */
-IQ.gate=async function(lang){const it=lang==='it';const T=(en,i)=>it?i:en;
+IQ.gate=async function(lang,opts){const it=lang==='it';const T=(en,i)=>it?i:en;
   const st=document.createElement('style');st.textContent='body.iq-locked>*:not(.iq-gate):not(.iq-gate *){display:none!important}';document.head.appendChild(st);
   document.body.classList.add('iq-locked');await IQ.ready;
   if(IQ.ok){document.body.classList.remove('iq-locked');return true;}
+  // public pages: anyone with the link can look (read-only); signing in is only for whoever manages the data
+  const wantLogin=/[?&]login\b/.test(location.search);
+  if(opts&&opts.public&&!IQ.user&&IQ.sb&&!wantLogin){IQ.viewer=true;IQ.role='viewer';IQ.ok=true;IQ.db=makeDb(IQ.sb);document.body.classList.remove('iq-locked');return true;}
   const g=document.createElement('div');g.className='iq-gate';
-  g.style.cssText='min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;font-family:"Public Sans",system-ui,sans-serif;color:#E9F3F9;background:radial-gradient(900px 500px at 85% -10%,rgba(124,92,255,.25),transparent 60%),radial-gradient(800px 500px at -10% 0,rgba(61,214,245,.18),transparent 60%),#06111A';
+  g.style.cssText='min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;font-family:-apple-system,"Segoe UI",Roboto,system-ui,sans-serif;color:#E9F3F9;background:#0F1419';
   g.innerHTML=`<div style="width:100%;max-width:400px;display:flex;flex-direction:column;gap:18px;align-items:stretch">
-    <div style="display:flex;align-items:center;gap:12px"><div style="width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#3DD6F5,#7C5CFF);display:grid;place-items:center"><svg width="30" height="30" viewBox="0 0 26 26"><path d="M13 2 L13 19 L4 19 Z" fill="#04121B"/><path d="M14.5 5 L21 19 L14.5 19 Z" fill="#04121B" opacity=".55"/><path d="M3 21.5 Q13 25 23 21.5" stroke="#04121B" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
-      <div><div style="font:600 34px/1 Oswald,'Arial Narrow',sans-serif;letter-spacing:.5px">IQ<span style="background:linear-gradient(90deg,#3DD6F5,#7C5CFF);-webkit-background-clip:text;background-clip:text;color:transparent">training</span></div>
+    <div style="display:flex;align-items:center;gap:12px"><div style="width:52px;height:52px;border-radius:14px;background:#4C9AFF;display:grid;place-items:center"><svg width="30" height="30" viewBox="0 0 26 26"><path d="M13 2 L13 19 L4 19 Z" fill="#04121B"/><path d="M14.5 5 L21 19 L14.5 19 Z" fill="#04121B" opacity=".55"/><path d="M3 21.5 Q13 25 23 21.5" stroke="#04121B" stroke-width="2" fill="none" stroke-linecap="round"/></svg></div>
+      <div><div style="font:700 28px/1 -apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:-.3px">IQ<span style="color:#4C9AFF">training</span></div>
       <div style="font-size:13px;color:#8FA9BA;margin-top:4px">${T('Team training analysis','Analisi allenamenti del team')}</div></div></div>
     <div id="iqgBody"></div></div>`;
   document.body.appendChild(g);const B=g.querySelector('#iqgBody');
   if(!IQ.sb){B.innerHTML=`<p style="color:#F7B740">${T('The login service cannot be reached. Check the connection and reload.','Il servizio di accesso non risponde. Controlla la connessione e ricarica.')}</p>`;return false;}
-  if(IQ.user){B.innerHTML=`<div style="padding:16px;border-radius:16px;background:#0E2130;border:1px solid #1F3A4E;line-height:1.5">${IQ.role==='blocked'?T('Your access has been blocked by the team admin.','Il tuo accesso è stato bloccato dall’amministratore.'):T('Your profile is being prepared. Reload in a moment; if it persists, ask the admin.','Il tuo profilo è in preparazione. Ricarica tra poco; se continua, chiedi all’amministratore.')}</div><button style="margin-top:12px;width:100%;min-height:44px;border-radius:12px;border:1px solid #1F3A4E;background:#0A1A26;color:inherit;font:inherit;cursor:pointer">${T('Sign out','Esci')}</button>`;
+  if(IQ.user){B.innerHTML=`<div style="padding:16px;border-radius:16px;background:#182029;border:1px solid #2A3540;line-height:1.5">${IQ.role==='blocked'?T('Your access has been blocked by the team admin.','Il tuo accesso è stato bloccato dall’amministratore.'):T('Your profile is being prepared. Reload in a moment; if it persists, ask the admin.','Il tuo profilo è in preparazione. Ricarica tra poco; se continua, chiedi all’amministratore.')}</div><button style="margin-top:12px;width:100%;min-height:44px;border-radius:12px;border:1px solid #2A3540;background:#151B22;color:inherit;font:inherit;cursor:pointer">${T('Sign out','Esci')}</button>`;
     B.querySelector('button').onclick=()=>IQ.signOut();return false;}
-  B.innerHTML=`<form style="display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:18px;background:#0E2130;border:1px solid #1F3A4E;box-shadow:0 10px 30px rgba(0,0,0,.35)">
-    <div style="font:500 22px/1 Oswald,sans-serif">${T('Sign in','Accedi')}</div>
-    <input type="email" name="e" placeholder="Email" autocomplete="email" required style="font:inherit;color:inherit;background:#0A1A26;border:1px solid #1F3A4E;border-radius:10px;padding:12px">
-    <input type="password" name="p" placeholder="${T('Password (min. 6 characters)','Password (min. 6 caratteri)')}" autocomplete="current-password" minlength="6" required style="font:inherit;color:inherit;background:#0A1A26;border:1px solid #1F3A4E;border-radius:10px;padding:12px">
-    <input type="text" name="n" placeholder="${T('Your name (only for a new account)','Il tuo nome (solo per un account nuovo)')}" autocomplete="name" style="font:inherit;color:inherit;background:#0A1A26;border:1px solid #1F3A4E;border-radius:10px;padding:12px">
+  B.innerHTML=`<form style="display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:18px;background:#182029;border:1px solid #2A3540;box-shadow:0 10px 30px rgba(0,0,0,.35)">
+    <div style="font:500 22px/1 -apple-system,'Segoe UI',Roboto,sans-serif">${T('Sign in','Accedi')}</div>
+    <input type="email" name="e" placeholder="Email" autocomplete="email" required style="font:inherit;color:inherit;background:#151B22;border:1px solid #2A3540;border-radius:10px;padding:12px">
+    <input type="password" name="p" placeholder="${T('Password (min. 6 characters)','Password (min. 6 caratteri)')}" autocomplete="current-password" minlength="6" required style="font:inherit;color:inherit;background:#151B22;border:1px solid #2A3540;border-radius:10px;padding:12px">
+    <input type="text" name="n" placeholder="${T('Your name (only for a new account)','Il tuo nome (solo per un account nuovo)')}" autocomplete="name" style="font:inherit;color:inherit;background:#151B22;border:1px solid #2A3540;border-radius:10px;padding:12px">
     <div class="m" style="font-size:13px;min-height:18px;color:#F7B740"></div>
-    <button type="submit" style="min-height:48px;border-radius:12px;border:0;background:linear-gradient(135deg,#3DD6F5,#7C5CFF);color:#04121B;font:700 16px 'Public Sans',sans-serif;cursor:pointer">${T('Sign in','Accedi')}</button>
-    <button type="button" name="up" style="min-height:44px;border-radius:12px;border:1px solid #1F3A4E;background:#0A1A26;color:inherit;font:inherit;cursor:pointer">${T('Create a new account','Crea un account nuovo')}</button>
+    <button type="submit" style="min-height:48px;border-radius:12px;border:0;background:#4C9AFF;color:#fff;font:700 16px -apple-system,'Segoe UI',sans-serif;cursor:pointer">${T('Sign in','Accedi')}</button>
+    <button type="button" name="up" style="min-height:44px;border-radius:12px;border:1px solid #2A3540;background:#151B22;color:inherit;font:inherit;cursor:pointer">${T('Create a new account','Crea un account nuovo')}</button>
     <div style="font-size:12px;color:#8FA9BA;line-height:1.45">${T('Team members only. The admin decides each person’s role.','Solo per i membri del team. L’amministratore decide il ruolo di ciascuno.')}</div></form>`;
   const f=B.querySelector('form'),m=f.querySelector('.m');const busy=b=>f.querySelectorAll('button').forEach(x=>x.disabled=b);
   f.onsubmit=async ev=>{ev.preventDefault();busy(true);m.textContent='';try{await IQ.signIn(f.e.value.trim(),f.p.value);location.reload();}catch(e){m.textContent=T('Sign-in failed: ','Accesso non riuscito: ')+(e.message||e);busy(false);}};
