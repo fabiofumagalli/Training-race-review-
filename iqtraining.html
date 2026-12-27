@@ -301,6 +301,30 @@ body.inEvent #aiFab{display:inline-flex}
 #aiFab .spark{color:#fff;-webkit-text-fill-color:#fff;background:none}
 header{background:rgba(12,18,30,.35)!important}
 [data-theme="light"] header{background:rgba(255,255,255,.4)!important}
+
+/* ===== full width on desktop + finer translucency ===== */
+@media (min-width:1180px){.wrap{max-width:none;margin:0;padding:0 22px}
+  body.ws #ws{grid-template-columns:190px minmax(0,1.7fr) minmax(420px,1fr);gap:16px}
+  body.ws #wsMap #cv{height:max(320px,calc(100vh - 520px))}
+  .tiles{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media (min-width:1700px){body.ws #ws{grid-template-columns:210px minmax(0,2fr) minmax(480px,1fr)}}
+header{margin:0 -22px;padding:10px 22px!important}
+button,select,input,textarea,.seg,.tab,.x,.coachhd:hover{background-color:rgba(255,255,255,.04)!important;border-color:rgba(170,200,255,.14)!important}
+[data-theme="light"] button,[data-theme="light"] select,[data-theme="light"] input,[data-theme="light"] textarea{background-color:rgba(255,255,255,.35)!important}
+button[aria-pressed=true],.seg button[aria-pressed=true],.ptabs button[aria-selected=true],.tab[aria-pressed=true],.primary,#aiFab{background-color:transparent!important}
+.ptabs button{background:transparent!important;border-color:transparent!important}
+th{background:rgba(255,255,255,.03)!important}td{background:transparent!important}
+tr:hover td{background:rgba(120,160,255,.06)!important}
+.tablewrap{background:rgba(255,255,255,.015)!important;border-color:rgba(170,200,255,.10)!important}
+.drop{background:rgba(255,255,255,.02)!important;border-color:rgba(170,200,255,.18)!important}
+.live,.mini,.windbox,.strip,.range,.rangebar{background:rgba(255,255,255,.02)!important}
+.maptools{background:rgba(10,16,28,.25)!important}
+.scard .dt,.sdate{background:rgba(255,255,255,.04)!important}
+.drop .btn,label.btn{background:rgba(255,255,255,.08)!important;color:var(--fg)!important;border:1px solid rgba(170,200,255,.2)!important}
+
+.coachhd,header button.coachhd,#auth button,#theme{border-color:transparent!important;background-color:transparent!important}
+.coachhd:hover,#theme:hover{background-color:rgba(255,255,255,.06)!important}
+#play{background:linear-gradient(135deg,var(--ai1),var(--ai2))!important;color:#fff!important;border-color:transparent!important;box-shadow:0 6px 20px color-mix(in srgb,var(--ai2) 35%,transparent)}
 </style>
 </head>
 <body>
