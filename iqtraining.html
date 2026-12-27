@@ -126,16 +126,16 @@ details.more .menu button,details.more .menu select{width:100%;text-align:left;j
   #asRider,.iqa .who,.iqa .rl,#theme{display:none!important}.crumb{max-width:42vw}.wm{font-size:13px}#hNew summary h2 small{display:none}.coachhd{padding:5px 8px;white-space:nowrap}}
 .wsOnly{display:none}
 body.ws #ws{display:grid;grid-template-columns:172px minmax(0,1.45fr) minmax(400px,1fr);gap:14px;align-items:start;margin-top:10px}
-body.ws #wsNav{position:sticky;top:10px}
+body.ws #wsNav{position:sticky;top:72px}
 body.ws #wsNav .ptabs{flex-direction:column;align-items:stretch;margin:0;padding:6px;gap:2px}
 body.ws #wsNav .ptabs::before{padding:6px 10px 8px}
 body.ws #wsNav .ptabs button{flex:0 0 auto;text-align:left;justify-content:flex-start;min-height:38px;font-size:14px;padding:8px 12px}
 body.ws .wsOnly{display:block}body.ws #wsNav .wsLayout{margin-top:10px;font-size:12px!important;color:var(--muted);font-weight:500!important;border-top:1px solid var(--line)!important;border-radius:0!important}
-body.ws #wsMap{position:sticky;top:10px;min-width:0}
-body.ws #wsMap #cv{aspect-ratio:auto;height:max(300px,calc(100vh - 500px))}
+body.ws #wsMap{position:sticky;top:72px;min-width:0}
+body.ws #wsMap #cv{aspect-ratio:auto;height:max(280px,calc(100vh - 560px))}
 body.ws #spdChart{height:130px}body.ws .maptools{gap:6px}body.ws .dash{padding-top:8px;padding-bottom:8px}
 body.ws #wsMap .dash{margin-top:10px}
-body.ws #wsPanel{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto;min-width:0;padding-right:2px}
+body.ws #wsPanel{position:sticky;top:72px;max-height:calc(100vh - 82px);overflow:auto;min-width:0;padding-right:2px}
 body.ws #wsPanel .panel{margin-top:0}
 body.ws #wsPanel .card{margin-bottom:12px}
 body.ws #wsPanel .grid2,body.ws #wsPanel .two{grid-template-columns:minmax(0,1fr)!important}
@@ -254,6 +254,29 @@ tbody tr.sel{background:color-mix(in srgb,var(--accent) 16%,transparent)}
 .mini .it .chip{flex:none;margin-top:1px}
 .status{font-size:12px;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--warn) 14%,transparent);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ===== glass / translucent theme ===== */
+:root,[data-theme="dark"]{--panel:rgba(22,30,42,.55);--panel2:rgba(22,30,42,.55);--line:rgba(160,190,230,.13);--bg2:rgba(255,255,255,.04);--glass:blur(18px) saturate(150%);--ai1:#5AA8FF;--ai2:#9B7BFF}
+[data-theme="light"]{--panel:rgba(255,255,255,.62);--panel2:rgba(255,255,255,.62);--line:rgba(20,40,70,.10);--bg2:rgba(20,40,70,.04);--glass:blur(18px) saturate(160%);--ai1:#2F7BF0;--ai2:#7B5CF0}
+html{background:#0A0E15}[data-theme="light"] html,html[data-theme="light"]{background:#EEF2F7}
+body{background:transparent!important}
+body::before{content:'';position:fixed;inset:-20vh -10vw;z-index:-1;pointer-events:none;
+  background:radial-gradient(40vw 40vw at 12% 8%,rgba(76,140,255,.20),transparent 60%),radial-gradient(38vw 38vw at 92% 18%,rgba(150,110,255,.16),transparent 62%),radial-gradient(50vw 40vw at 60% 110%,rgba(40,200,220,.10),transparent 60%),#0A0E15}
+[data-theme="light"] body::before{background:radial-gradient(40vw 40vw at 12% 8%,rgba(76,140,255,.16),transparent 60%),radial-gradient(38vw 38vw at 92% 18%,rgba(150,110,255,.12),transparent 62%),radial-gradient(50vw 40vw at 60% 110%,rgba(40,200,220,.10),transparent 60%),#EEF2F7}
+.card,.tile,.ptabs,.dash,.maptools,.strip,.windbox,#hNew,.scard,details.more .menu,.live,.tablewrap{backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass)}
+.card,.tile,.ptabs,.dash,#hNew,.scard{background:var(--panel)!important;border:1px solid var(--line)!important;box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 10px 30px rgba(0,0,0,.18)!important}
+[data-theme="light"] .card,[data-theme="light"] .tile,[data-theme="light"] .ptabs,[data-theme="light"] .dash,[data-theme="light"] #hNew,[data-theme="light"] .scard{box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 8px 24px rgba(30,50,80,.08)!important}
+header{position:sticky;top:0;z-index:40;backdrop-filter:var(--glass);-webkit-backdrop-filter:var(--glass);background:color-mix(in srgb,var(--panel) 70%,transparent);margin:0 -16px;padding:10px 16px!important}
+.stage{border:1px solid var(--line)!important;box-shadow:0 10px 30px rgba(0,0,0,.25)!important}
+button[aria-pressed=true],.seg button[aria-pressed=true],.ptabs button[aria-selected=true],.tab[aria-pressed=true],.primary{background:linear-gradient(135deg,var(--ai1),var(--ai2))!important;color:#fff!important;border-color:transparent!important;box-shadow:0 4px 16px color-mix(in srgb,var(--ai2) 30%,transparent)}
+.wm b{background:linear-gradient(90deg,var(--ai1),var(--ai2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.card.ai{position:relative;border-color:transparent!important}
+.card.ai::before{content:'';position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:linear-gradient(135deg,var(--ai1),var(--ai2));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;opacity:.75}
+.card.ai h2{justify-content:flex-start;gap:6px}.card.ai h2 small{margin-left:auto}
+.card.ai h2 small{color:color-mix(in srgb,var(--ai2) 70%,var(--muted))}
+.spark{display:inline-block;background:linear-gradient(135deg,var(--ai1),var(--ai2));-webkit-background-clip:text;background-clip:text;color:transparent;font-size:.95em;margin-right:2px}
+.tile .v{letter-spacing:-.5px}
+.autoBtn{border-color:color-mix(in srgb,var(--ai2) 60%,var(--line))!important;color:var(--fg)!important}
 </style>
 </head>
 <body>
@@ -392,7 +415,7 @@ tbody tr.sel{background:color-mix(in srgb,var(--accent) 16%,transparent)}
       <span class="lab">Time</span><select id="wfWin"><option value="0">Whole window</option><option value="5">± 5 min around the cursor</option><option value="10">± 10 min around the cursor</option></select>
       <span class="lab">Cells</span><select id="wfCell"><option value="0">Auto</option><option value="100">100 m</option><option value="200">200 m</option><option value="400">400 m</option></select>
       <button id="wfGo">↑ See it on the map</button></div>
-    <div class="card"><h2>Reading <small>what the tracks say about the wind</small></h2><div id="wfTips" class="tips"></div></div>
+    <div class="card ai"><h2><span class="spark">✦</span> Wind reading <small>AI insight · from the tracks</small></h2><div id="wfTips" class="tips"></div></div>
     <div class="card"><h2>Direction and pressure over time <small>whole fleet, 1-minute steps</small></h2><canvas id="wfChart" style="width:100%;height:230px;display:block"></canvas>
       <div class="note"><span style="color:var(--wind)">━ direction</span> (up = wind veering / clockwise) · <span style="color:var(--warn)">━ pressure</span> (riders' speed against their own usual speed: 100% = normal, above = more wind) · ┃ cursor</div></div>
     <div class="card"><h2>Left / right of the course <small>looking upwind</small></h2><div id="wfSides"></div></div>
@@ -403,8 +426,8 @@ tbody tr.sel{background:color-mix(in srgb,var(--accent) 16%,transparent)}
     <div class="bar"><span class="lab">Show</span><div class="seg" id="legSeg"><button data-v="all">All legs</button><button data-v="up">Upwind</button><button data-v="dn">Downwind</button></div>
       <span class="note" id="legWind"></span></div>
     <div class="card" id="legSum"></div>
-    <div class="card"><h2>Analysis <small>automatic, from the numbers below</small></h2><div id="legTips" class="tips"></div></div>
-    <div class="card" id="askCard"><h2>Ask Claude <small>about this session</small></h2>
+    <div class="card ai"><h2><span class="spark">✦</span> Analysis <small>AI insight · from the numbers below</small></h2><div id="legTips" class="tips"></div></div>
+    <div class="card ai" id="askCard"><h2><span class="spark">✦</span> Ask Claude <small>about this session</small></h2>
       <textarea id="askQ" rows="3" placeholder="e.g. Why am I slower than Roger upwind? What should I work on downwind?"></textarea>
       <div class="bar" style="margin-top:8px"><button id="askGo" class="primary">Ask Claude</button><button id="askCopy">Copy data</button><span class="note" id="askMsg"></span></div>
       <div class="note">Opens Claude with your question and the numbers of this session (legs, speed, VMG, TWA, manoeuvres). Nothing is sent until you press send there.</div></div>
@@ -1191,7 +1214,7 @@ function renderHome(){renderNew();const IQx=window.IQ;const nm=IQx&&IQx.profile&
   const Tm=$('hTeam');Tm.innerHTML='';if(!days.length)Tm.innerHTML=isRider()?'<div class="empty">Upload your track (above): you will see the session you sailed, with everyone who was on the water with you.</div>':'<div class="empty">No events yet: create the first one above.</div>';else days.forEach(dd=>{const gs=groupsOf(dd);if(gs.length>1)gs.forEach((g,i)=>Tm.appendChild(sessCard(dd,g,i+1,gs.length)));else Tm.appendChild(sessCard(dd));});}
 $('hFile').addEventListener('change',e=>{const f=Array.from(e.target.files);e.target.value='';if(f.length){loadFiles(f).then(()=>openDay(day));}});
 $('goHome').onclick=()=>{location.hash='home';};
-function selectDay(dd){if(wsOn)setTimeout(()=>{const w=$('ws');if(w&&pageView==='analysis')window.scrollTo({top:w.getBoundingClientRect().top+scrollY-8,behavior:'smooth'});},350);day=dd;grp=pendingGrp;pendingGrp=null;store.set('day',dd);const rs=racesOfDay(dd);selectRace(rs.length?rs[0]:null);}
+function selectDay(dd){if(wsOn)setTimeout(()=>{const w=$('ws');if(w&&pageView==='analysis')window.scrollTo({top:w.getBoundingClientRect().top+scrollY-72,behavior:'smooth'});},350);day=dd;grp=pendingGrp;pendingGrp=null;store.set('day',dd);const rs=racesOfDay(dd);selectRace(rs.length?rs[0]:null);}
 function selectRace(r){race=r;store.set('race',r?r.key:'S:'+day);selMan=null;playing=false;rng=null;zoom=false;
   rel=r?-30:0;if(!r){const rs=racesOfDay(day);if(rs.length)rel=Math.round((gunMs(rs[0])-60000-win().g)/1000);}
   lastFit=r?'start':'all';cache.clear();allRender();refit();draw();}
