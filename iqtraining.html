@@ -256,8 +256,8 @@ tbody tr.sel{background:color-mix(in srgb,var(--accent) 16%,transparent)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* ===== glass / translucent theme ===== */
-:root,[data-theme="dark"]{--panel:rgba(22,30,42,.55);--panel2:rgba(22,30,42,.55);--line:rgba(160,190,230,.13);--bg2:rgba(255,255,255,.04);--glass:blur(18px) saturate(150%);--ai1:#5AA8FF;--ai2:#9B7BFF}
-[data-theme="light"]{--panel:rgba(255,255,255,.62);--panel2:rgba(255,255,255,.62);--line:rgba(20,40,70,.10);--bg2:rgba(20,40,70,.04);--glass:blur(18px) saturate(160%);--ai1:#2F7BF0;--ai2:#7B5CF0}
+:root,[data-theme="dark"]{--panel:rgba(20,28,44,.26);--panel2:rgba(20,28,44,.26);--line:rgba(170,200,255,.16);--bg2:rgba(255,255,255,.05);--glass:blur(26px) saturate(180%);--ai1:#5AA8FF;--ai2:#9B7BFF}
+[data-theme="light"]{--panel:rgba(255,255,255,.38);--panel2:rgba(255,255,255,.38);--line:rgba(20,40,70,.10);--bg2:rgba(20,40,70,.04);--glass:blur(18px) saturate(160%);--ai1:#2F7BF0;--ai2:#7B5CF0}
 html{background:#0A0E15}[data-theme="light"] html,html[data-theme="light"]{background:#EEF2F7}
 body{background:transparent!important}
 body::before{content:'';position:fixed;inset:-20vh -10vw;z-index:-1;pointer-events:none;
@@ -277,6 +277,30 @@ button[aria-pressed=true],.seg button[aria-pressed=true],.ptabs button[aria-sele
 .spark{display:inline-block;background:linear-gradient(135deg,var(--ai1),var(--ai2));-webkit-background-clip:text;background-clip:text;color:transparent;font-size:.95em;margin-right:2px}
 .tile .v{letter-spacing:-.5px}
 .autoBtn{border-color:color-mix(in srgb,var(--ai2) 60%,var(--line))!important;color:var(--fg)!important}
+
+/* ===== more glass, more AI ===== */
+body::before{background:radial-gradient(42vw 42vw at 10% 6%,rgba(76,140,255,.34),transparent 60%),radial-gradient(40vw 40vw at 94% 14%,rgba(155,110,255,.30),transparent 62%),radial-gradient(55vw 45vw at 55% 112%,rgba(30,210,230,.18),transparent 60%),radial-gradient(30vw 30vw at 70% 55%,rgba(255,90,200,.07),transparent 60%),#070A11;animation:aurora 28s ease-in-out infinite alternate}
+@keyframes aurora{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-3vw,2vh,0) scale(1.06)}100%{transform:translate3d(2vw,-2vh,0) scale(1.02)}}
+@media (prefers-reduced-motion:reduce){body::before{animation:none}}
+.card,.tile,.ptabs,.dash,#hNew,.scard{box-shadow:0 1px 0 rgba(255,255,255,.10) inset,0 0 0 1px rgba(255,255,255,.02),0 16px 40px rgba(0,0,0,.28)!important}
+.stage{box-shadow:0 0 0 1px rgba(120,160,255,.10),0 20px 50px rgba(0,0,0,.35),0 0 60px rgba(100,120,255,.08)!important}
+#cv{background:rgba(10,20,34,.55)!important}
+.tile .v{background:linear-gradient(120deg,#fff 30%,#B9D3FF 70%,#CDB8FF);-webkit-background-clip:text;background-clip:text;color:transparent}
+[data-theme="light"] .tile .v{background:linear-gradient(120deg,#16202A 30%,#2F5FD0 70%,#6A48D8);-webkit-background-clip:text;background-clip:text}
+.card h2,.hero h2{letter-spacing:-.2px}
+.card.ai::before{opacity:1;background:linear-gradient(120deg,var(--ai1),var(--ai2),#3FE0E6,var(--ai1));background-size:300% 300%;animation:aiflow 6s linear infinite}
+.card.ai{box-shadow:0 0 0 1px rgba(255,255,255,.02),0 0 40px color-mix(in srgb,var(--ai2) 22%,transparent),0 16px 40px rgba(0,0,0,.3)!important}
+@keyframes aiflow{0%{background-position:0% 50%}100%{background-position:300% 50%}}
+.ptabs button[aria-selected=true]{position:relative;overflow:hidden}
+.ptabs button[aria-selected=true]::after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.28) 50%,transparent 70%);transform:translateX(-120%);animation:shine 3.2s ease-in-out infinite}
+@keyframes shine{0%,60%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+#aiFab{position:fixed;right:22px;bottom:22px;z-index:60;display:none;align-items:center;gap:8px;padding:12px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.18);color:#fff;font-weight:700;font-size:14px;cursor:pointer;
+  background:linear-gradient(135deg,rgba(90,168,255,.75),rgba(155,123,255,.75));backdrop-filter:blur(16px) saturate(170%);-webkit-backdrop-filter:blur(16px) saturate(170%);box-shadow:0 10px 30px rgba(110,100,255,.45),0 0 0 6px rgba(140,120,255,.10)}
+#aiFab:hover{transform:translateY(-1px);box-shadow:0 14px 36px rgba(110,100,255,.55),0 0 0 8px rgba(140,120,255,.12)}
+body.inEvent #aiFab{display:inline-flex}
+#aiFab .spark{color:#fff;-webkit-text-fill-color:#fff;background:none}
+header{background:rgba(12,18,30,.35)!important}
+[data-theme="light"] header{background:rgba(255,255,255,.4)!important}
 </style>
 </head>
 <body>
@@ -305,6 +329,7 @@ button[aria-pressed=true],.seg button[aria-pressed=true],.ptabs button[aria-sele
     </div>
     <input type="file" id="hFile" accept=".gpx,.tcx,.xml,.vkx,.csv,.txt" multiple hidden>
   </section>
+  <button id="aiFab" title="Ask Claude about this session"><span class="spark">✦</span> Ask AI</button>
   <div id="analysis">
   <div class="bar" id="tabs" role="group" aria-label="Race or session"></div>
   <div class="strip" id="strip"></div>
@@ -1150,7 +1175,7 @@ function renderTabs(){const el=$('tabs');el.innerHTML='';
 }
 /* ================= HOME ================= */
 let pageView='home';
-function showView(v){pageView=v;$('home').hidden=v!=='home';$('analysis').hidden=v!=='analysis';$('goHome').hidden=v==='home';
+function showView(v){pageView=v;document.body.classList.toggle('inEvent',v==='analysis');$('home').hidden=v!=='home';$('analysis').hidden=v!=='analysis';$('goHome').hidden=v==='home';
   if(v==='home')renderHome();else requestAnimationFrame(()=>{fitted=false;resize();refit();allRender();draw();});window.scrollTo(0,0);}
 let pendingGrp=null;
 function openDay(dd,gid){pendingGrp=gid||null;if(location.hash!=='#d-'+dd)location.hash='d-'+dd;else{selectDay(dd);showView('analysis');}}
@@ -1830,6 +1855,7 @@ $('shDel').onclick=async()=>{if(!sheets[day])return;delete sheets[day];store.set
 let panel='man';
 function showPanel(p){if(p==='ath'&&!$('p-ath'))p='man';panel=p;$('ptabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));['ath','man','legs','wind','spd','pol','start','log','setup'].forEach(k=>{const el=$('p-'+k);if(el)el.hidden=k!==p;});try{store.set('panel',p);}catch(e){}if(p==='ath'){renderList();renderLive();return;}renderPanel();if(wsOn)requestAnimationFrame(()=>{resize();draw();});}
 function renderPanel(){if(panel==='ath')return;({man:renderMan,legs:renderLegs,wind:renderWind,spd:renderSpd,pol:renderPol,start:renderStart,log:renderLogAll,setup:renderSetup})[panel]();}
+$('aiFab').onclick=()=>{showPanel('legs');setTimeout(()=>{const c=$('askCard');if(c){c.scrollIntoView({behavior:'smooth',block:'center'});$('askQ').focus();}},120);};
 $('ptabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.p)showPanel(b.dataset.p);});
 /* ---- laptop workspace: side navigation, map and replay always in view, the chosen panel beside them ---- */
 var wsOn=false;var wsHome=[];
