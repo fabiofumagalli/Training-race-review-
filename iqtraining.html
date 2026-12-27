@@ -124,6 +124,21 @@ details.more .menu button,details.more .menu select{width:100%;text-align:left;j
 .windwarn{color:var(--muted)!important}
 @media(max-width:700px){header{flex-wrap:nowrap;gap:8px}header>.bar{flex-wrap:nowrap;overflow-x:auto;gap:2px;scrollbar-width:none}header>.bar::-webkit-scrollbar{display:none}
   #asRider,.iqa .who,.iqa .rl,#theme{display:none!important}.crumb{max-width:42vw}.wm{font-size:13px}#hNew summary h2 small{display:none}.coachhd{padding:5px 8px;white-space:nowrap}}
+.wsOnly{display:none}
+body.ws #ws{display:grid;grid-template-columns:172px minmax(0,1.45fr) minmax(400px,1fr);gap:14px;align-items:start;margin-top:10px}
+body.ws #wsNav{position:sticky;top:10px}
+body.ws #wsNav .ptabs{flex-direction:column;align-items:stretch;margin:0;padding:6px;gap:2px}
+body.ws #wsNav .ptabs::before{padding:6px 10px 8px}
+body.ws #wsNav .ptabs button{flex:0 0 auto;text-align:left;justify-content:flex-start;min-height:38px;font-size:14px;padding:8px 12px}
+body.ws .wsOnly{display:block}body.ws #wsNav .wsLayout{margin-top:10px;font-size:12px!important;color:var(--muted);font-weight:500!important;border-top:1px solid var(--line)!important;border-radius:0!important}
+body.ws #wsMap{position:sticky;top:10px;min-width:0}
+body.ws #wsMap #cv{aspect-ratio:auto;height:max(300px,calc(100vh - 500px))}
+body.ws #spdChart{height:130px}body.ws .maptools{gap:6px}body.ws .dash{padding-top:8px;padding-bottom:8px}
+body.ws #wsMap .dash{margin-top:10px}
+body.ws #wsPanel{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto;min-width:0;padding-right:2px}
+body.ws #wsPanel .panel{margin-top:0}
+body.ws #wsPanel .card{margin-bottom:12px}
+body.ws #wsPanel .grid2,body.ws #wsPanel .two{grid-template-columns:minmax(0,1fr)!important}
 .delEv{border:0!important;background:transparent!important;color:var(--muted)!important;padding:2px 4px!important}.delEv:hover{color:var(--bad)!important}
 .autoBtn{border-style:solid!important;border-width:1px!important}
 .coachlink{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;text-decoration:none;color:var(--fg);background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 22%,transparent),color-mix(in srgb,var(--accent2) 22%,transparent));border:1px solid color-mix(in srgb,var(--accent) 40%,transparent)}
@@ -1176,7 +1191,7 @@ function renderHome(){renderNew();const IQx=window.IQ;const nm=IQx&&IQx.profile&
   const Tm=$('hTeam');Tm.innerHTML='';if(!days.length)Tm.innerHTML=isRider()?'<div class="empty">Upload your track (above): you will see the session you sailed, with everyone who was on the water with you.</div>':'<div class="empty">No events yet: create the first one above.</div>';else days.forEach(dd=>{const gs=groupsOf(dd);if(gs.length>1)gs.forEach((g,i)=>Tm.appendChild(sessCard(dd,g,i+1,gs.length)));else Tm.appendChild(sessCard(dd));});}
 $('hFile').addEventListener('change',e=>{const f=Array.from(e.target.files);e.target.value='';if(f.length){loadFiles(f).then(()=>openDay(day));}});
 $('goHome').onclick=()=>{location.hash='home';};
-function selectDay(dd){day=dd;grp=pendingGrp;pendingGrp=null;store.set('day',dd);const rs=racesOfDay(dd);selectRace(rs.length?rs[0]:null);}
+function selectDay(dd){if(wsOn)setTimeout(()=>{const w=$('ws');if(w&&pageView==='analysis')window.scrollTo({top:w.getBoundingClientRect().top+scrollY-8,behavior:'smooth'});},350);day=dd;grp=pendingGrp;pendingGrp=null;store.set('day',dd);const rs=racesOfDay(dd);selectRace(rs.length?rs[0]:null);}
 function selectRace(r){race=r;store.set('race',r?r.key:'S:'+day);selMan=null;playing=false;rng=null;zoom=false;
   rel=r?-30:0;if(!r){const rs=racesOfDay(day);if(rs.length)rel=Math.round((gunMs(rs[0])-60000-win().g)/1000);}
   lastFit=r?'start':'all';cache.clear();allRender();refit();draw();}
@@ -1790,9 +1805,29 @@ $('shDel').onclick=async()=>{if(!sheets[day])return;delete sheets[day];store.set
 
 /* ================= panels ================= */
 let panel='man';
-function showPanel(p){panel=p;$('ptabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));['man','legs','wind','spd','pol','start','log','setup'].forEach(k=>$('p-'+k).hidden=k!==p);renderPanel();}
-function renderPanel(){({man:renderMan,legs:renderLegs,wind:renderWind,spd:renderSpd,pol:renderPol,start:renderStart,log:renderLogAll,setup:renderSetup})[panel]();}
-$('ptabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showPanel(b.dataset.p);});
+function showPanel(p){if(p==='ath'&&!$('p-ath'))p='man';panel=p;$('ptabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));['ath','man','legs','wind','spd','pol','start','log','setup'].forEach(k=>{const el=$('p-'+k);if(el)el.hidden=k!==p;});try{store.set('panel',p);}catch(e){}if(p==='ath'){renderList();renderLive();return;}renderPanel();if(wsOn)requestAnimationFrame(()=>{resize();draw();});}
+function renderPanel(){if(panel==='ath')return;({man:renderMan,legs:renderLegs,wind:renderWind,spd:renderSpd,pol:renderPol,start:renderStart,log:renderLogAll,setup:renderSetup})[panel]();}
+$('ptabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.p)showPanel(b.dataset.p);});
+/* ---- laptop workspace: side navigation, map and replay always in view, the chosen panel beside them ---- */
+var wsOn=false;var wsHome=[];
+function wsMove(el,to){wsHome.push([el,el.parentNode,el.nextSibling]);to.appendChild(el);}
+function wsEnter(){if(wsOn)return;const A=$('analysis'),main=A.querySelector('.main');if(!main)return;const cols=main.querySelectorAll(':scope>.col');if(cols.length<2)return;
+  const ws=document.createElement('div');ws.id='ws';ws.innerHTML='<nav id="wsNav" aria-label="Views"></nav><div id="wsMap"></div><div id="wsPanel"></div>';main.before(ws);
+  const nav=$('wsNav'),mapc=$('wsMap'),pan=$('wsPanel');
+  wsMove($('ptabs'),nav);const ab=document.createElement('button');ab.setAttribute('role','tab');ab.dataset.p='ath';ab.textContent='Athletes & live';ab.className='wsOnly';$('ptabs').prepend(ab);
+  const lay=document.createElement('button');lay.className='wsOnly wsLayout';lay.textContent='Classic layout';lay.onclick=()=>{store.set('ws',false);wsExit();};$('ptabs').appendChild(lay);
+  wsMove(cols[0],mapc);
+  const pa=document.createElement('section');pa.className='panel';pa.id='p-ath';pa.setAttribute('role','tabpanel');pan.appendChild(pa);
+  [...cols[1].children].forEach(c=>wsMove(c,pa));
+  A.querySelectorAll(':scope>section.panel').forEach(sec=>wsMove(sec,pan));
+  main.hidden=true;document.body.classList.add('ws');wsOn=true;showPanel(store.get('panel','ath'));requestAnimationFrame(()=>{fitted=false;resize();refit();draw();});}
+function wsExit(){if(!wsOn)return;['ath','lay'];document.querySelectorAll('.wsOnly').forEach(b=>b.remove());
+  for(let i=wsHome.length-1;i>=0;i--){const [el,par,nx]=wsHome[i];par.insertBefore(el,nx);}wsHome.length=0;
+  $('p-ath')&&$('p-ath').remove();$('ws')&&$('ws').remove();const main=$('analysis').querySelector('.main');if(main)main.hidden=false;
+  document.body.classList.remove('ws');wsOn=false;if(panel==='ath')panel='man';showPanel(panel);addClassicSwitch();requestAnimationFrame(()=>{fitted=false;resize();refit();draw();});}
+function addClassicSwitch(){if($('wsBack')||innerWidth<1180)return;const b=document.createElement('button');b.id='wsBack';b.className='coachhd';b.textContent='Side panel layout';b.onclick=()=>{store.set('ws',true);b.remove();wsEnter();};$('ptabs').appendChild(b);}
+function wsCheck(){const want=innerWidth>=1180&&store.get('ws',true);if(want)wsEnter();else{wsExit();if(innerWidth>=1180)addClassicSwitch();}}
+addEventListener('resize',()=>{clearTimeout(wsCheck.t);wsCheck.t=setTimeout(wsCheck,200);});
 $('goSetup').onclick=()=>{showPanel('setup');setTimeout(()=>$('ptabs').scrollIntoView({behavior:'smooth'}),50);};
 $('openLog').onclick=()=>{showPanel('log');$('p-log').scrollIntoView({behavior:'smooth'});};
 $('noteHere').onclick=()=>{playing=false;renderClock();showPanel('log');$('lAttach').checked=true;$('lRace').value=race?race.key:'';$('p-log').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('lText').focus(),300);};
@@ -1945,7 +1980,7 @@ rel=race?-30:0;lastFit=race?'start':'all';
   const realStaff=IQ.isStaff();let pv=false;try{pv=sessionStorage.getItem('iq-preview')==='rider';}catch(e){}
   if(realStaff){const b=$('asRider');b.hidden=false;if(pv){IQ.isStaff=()=>false;IQ.role='rider';b.textContent='✕ Exit rider view';b.style.borderColor='var(--warn)';const bar=document.createElement('div');bar.className='status';bar.textContent='Rider view: this is what a rider sees. Coach and admin tools are hidden.';document.querySelector('.wrap').insertBefore(bar,document.querySelector('.wrap').children[1]);}
     b.onclick=()=>{try{pv?sessionStorage.removeItem('iq-preview'):sessionStorage.setItem('iq-preview','rider');}catch(e){}location.reload();};}
-  if(!IQ.isStaff()){document.body.classList.add('rider');}routeHash();loadPublished();initLog();
+  if(!IQ.isStaff()){document.body.classList.add('rider');}wsCheck();routeHash();loadPublished();initLog();
   // riders land straight on the latest event: Race 1 if the coach logged races, otherwise the session
   if(!IQ.isStaff()&&!location.hash){autoR1=true;let tries=0;const go=()=>{const days=allDays();
       if(days.length&&tries>=3){if(pageView==='home'&&!location.hash)openDay(days[days.length-1]);setTimeout(()=>autoR1=false,8000);return;}if(++tries<40)setTimeout(go,300);};go();}
