@@ -2125,14 +2125,14 @@ function onTracksSnap(snap){if(window.IQ&&IQ.isStaff()){clearTimeout(window.__aa
   const before=tracks.length;tracks=tracks.filter(t=>!t.id.startsWith('db-')||ids.has(t.id));if(tracks.length!==before)ch=true;
   if(ch){dedupe();cache.clear();if(!allDays().includes(day))day=allDays()[allDays().length-1];allRender();refit();draw();}}
 async function shareTrack(tr){const {enc,n}=encodeTrack(tr.raw);
-  await dbRef.collection('tracks').doc().set({name:tr.name,day:tr.day,tStart:tr.tStart,tEnd:tr.tEnd,n,enc,owner:myId||null,created:Date.now()});}
+  await dbRef.collection('tracks').doc().set({name:tr.name,day:tr.day,tStart:tr.tStart,tEnd:tr.tEnd,n,enc,owner:myId||null,athlete:tr.athlete||null,created:Date.now()});}
 async function shareRename(tr,v){try{await dbRef.collection('tracks').doc(tr.id.slice(3)).update({name:v});}catch(e){$('loadMsg').textContent='Name not saved.';}}
 async function shareDelete(tr){try{await dbRef.collection('tracks').doc(tr.id.slice(3)).delete();}catch(e){$('loadMsg').textContent='Track not deleted.';}}
 let daysDoc=null;
 async function setHidden(tr,on){const list=new Set(dayHide[tr.day]||[]);on?list.add(tr.id):list.delete(tr.id);dayHide[tr.day]=[...list];store.set('dayHide',dayHide);hideVer++;cache.clear();allRender();refit();draw();
   if(logMode==='db'&&canWrite){try{await dbRef.doc('days/'+tr.day).set({hide:dayHide[tr.day],auto:!!dayAuto[tr.day]});}catch(e){}}}
 async function loadFiles(files){const msgs=[];let added=0,lastDay=null,sharedN=0;const shareOn=logMode==='db'&&canWrite;
-  for(const f of files){try{const {name,pts}=await readTrackFile(f);const tr=addTrack(name,pts,{color:COLORS[tracks.length%COLORS.length]});if(!tr)throw new Error('too few points');
+  for(const f of files){try{const {name,pts}=await readTrackFile(f);const meR=window.IQ&&IQ.role==='rider'&&IQ.user?IQ.user.id:null;const tr=addTrack(meR&&IQ.profile&&IQ.profile.name?IQ.profile.name:name,pts,{color:COLORS[tracks.length%COLORS.length],athlete:meR});if(!tr)throw new Error('too few points');
     const ex=tracks.find(t=>sameTrack(t,tr));if(ex){msgs.push(f.name+': already loaded as “'+ex.name+'”');lastDay=tr.day;continue;}
     if(shareOn){try{await shareTrack(tr);sharedN++;lastDay=tr.day;added++;continue;}catch(e){msgs.push(f.name+': not shared ('+((e&&e.code)||'error')+'), kept in this browser');}}
     tracks.push(tr);added++;lastDay=tr.day;}
@@ -2169,5 +2169,8 @@ rel=race?-30:0;lastFit=race?'start':'all';
       if(days.length&&tries>=3){if(pageView==='home'&&!location.hash)openDay(days[days.length-1]);setTimeout(()=>autoR1=false,8000);return;}if(++tries<40)setTimeout(go,300);};go();}
 })();
 })();
+
+// iOS greys out .gpx/.fit in Files when an accept list is set: drop it there
+if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){['hFile','file'].forEach(id=>{const el=document.getElementById(id);if(el)el.removeAttribute('accept');});}
 </script>
 </body></html>
