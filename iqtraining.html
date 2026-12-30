@@ -328,6 +328,12 @@ tr:hover td{background:rgba(120,160,255,.06)!important}
 .reqbox{margin:4px 0 14px}.req{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.03);margin-bottom:8px;flex-wrap:wrap}
 .req .acts{display:flex;gap:6px;flex-wrap:wrap}.pill{display:inline-block;min-width:18px;padding:1px 7px;border-radius:999px;background:linear-gradient(135deg,var(--ai1),var(--ai2));color:#fff;font-size:11px;font-weight:700;text-align:center}
 .reqbanner{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--ai2) 50%,var(--line));background:rgba(155,123,255,.08);backdrop-filter:var(--glass)}.reqbanner button{margin-left:auto}
+.ovh{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:flex-end}.ovt{font-size:22px;font-weight:700;letter-spacing:-.3px;margin:2px 0 4px}
+.ovk{display:flex;gap:10px;flex-wrap:wrap}.ovk>div{min-width:130px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.03)}.ovk span{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}.ovk b{display:block;font-size:20px;margin:2px 0}.ovk i{font-style:normal;font-size:11.5px;color:var(--muted)}
+.ovtab th.sortable{cursor:pointer;user-select:none;white-space:nowrap}.ovtab th.on{color:var(--fg)}.ovtab td.best{color:#fff;font-weight:700;background:linear-gradient(135deg,color-mix(in srgb,var(--ai1) 28%,transparent),color-mix(in srgb,var(--ai2) 28%,transparent))!important}
+[data-theme="light"] .ovtab td.best{color:var(--fg)}.ovtab small{color:var(--muted);font-weight:400}
+.howto{margin-top:10px}.howto summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:13.5px;list-style:none}.howto summary::-webkit-details-marker{display:none}.howto summary::before{content:'＋ ';}.howto[open] summary::before{content:'－ ';}
+.howgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:10px 0}.howgrid>div{padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.03);font-size:13px;line-height:1.45}.howgrid ol{margin:6px 0 0;padding-left:18px}.howgrid li{margin:3px 0}
 </style>
 </head>
 <body>
@@ -339,7 +345,12 @@ tr:hover td{background:rgba(120,160,255,.06)!important}
   <div class="status" id="teamStatus" hidden></div>
   <section id="home" hidden>
     <div class="hero"><div><div class="lab" id="hDate"></div><h2 id="hHello">Welcome</h2><div class="note" id="hSub"></div></div>
-      <div class="bar" id="hActions"></div></div>
+      <div class="bar" id="hActions"></div><details class="howto"><summary>How to get your track file</summary><div class="howgrid">
+  <div><b>Garmin</b><ol><li>Open <b>connect.garmin.com</b> in a browser (on the phone too).</li><li>Activities → open the session.</li><li>Gear icon ⚙ (top right) → <b>Export Original</b> (.zip / .fit) or <b>Export to GPX</b>.</li><li>Upload the file here as it is.</li></ol></div>
+  <div><b>Coros</b><ol><li>COROS app → open the activity.</li><li>Share icon (top right) → <b>Export data</b>.</li><li>Choose <b>.fit</b> or <b>.gpx</b>, save to Files.</li><li>Upload it here.</li></ol></div>
+  <div><b>Suunto</b><ol><li>Suunto app → open the activity.</li><li>Menu ⋯ → <b>Export</b> / share as <b>.fit</b> or <b>.gpx</b>.</li><li>Or, if it syncs to Strava, use the Strava steps.</li></ol></div>
+  <div><b>Strava</b><ol><li>The Strava <i>app</i> can’t export: open <b>strava.com</b> in a browser (on the phone choose “desktop site”).</li><li>Open your activity → ⋯ → <b>Export GPX</b>.</li><li>Upload the .gpx here.</li></ol></div>
+  </div><div class="note">Accepted: .fit, .gpx, .tcx, .zip (Garmin original), .csv, Vakaros .vkx. Upload your <b>own</b> activity: files downloaded from someone else’s Strava have no times.</div></details></div>
     <details class="card" id="hNew">
       <summary><h2>New event <small>a training day or a regatta · events are also created automatically when you upload tracks</small></h2></summary>
       <form class="bar" id="hNewForm">
@@ -355,7 +366,7 @@ tr:hover td{background:rgba(120,160,255,.06)!important}
       <div><h3 class="hsec">Events</h3><div class="slist" id="hTeam"></div></div>
       <div><h3 class="hsec">My sessions</h3><div class="slist" id="hMine"></div><div class="tiles" id="hTiles" style="margin-top:12px"></div></div>
     </div>
-    <input type="file" id="hFile" accept=".gpx,.tcx,.xml,.vkx,.csv,.txt" multiple hidden>
+    <input type="file" id="hFile" accept=".gpx,.tcx,.xml,.vkx,.csv,.txt,.fit,.zip" multiple hidden>
   </section>
   <button id="aiFab" title="Ask Claude about this session"><span class="spark">✦</span> Ask AI</button>
   <div id="analysis">
@@ -415,8 +426,8 @@ tr:hover td{background:rgba(120,160,255,.06)!important}
       <div class="card">
         <h2>Athletes <small id="trkCount"></small></h2>
         <div id="trkList"></div>
-        <div class="drop" id="drop">Drop GPX, TCX, CSV or Vakaros VKX files here<br>
-          <label class="btn">Load tracks<input type="file" id="file" accept=".gpx,.tcx,.xml,.vkx,.csv,.txt" multiple></label>
+        <div class="drop" id="drop">Drop GPX, FIT, TCX, CSV, ZIP or Vakaros VKX files here<br>
+          <label class="btn">Load tracks<input type="file" id="file" accept=".gpx,.tcx,.xml,.vkx,.csv,.txt,.fit,.zip" multiple></label>
         </div>
         <div class="note" id="loadMsg"></div>
       </div>
@@ -434,7 +445,8 @@ tr:hover td{background:rgba(120,160,255,.06)!important}
 
 
   <div class="ptabs" role="tablist" id="ptabs">
-    <button role="tab" data-p="man" aria-selected="true">Manoeuvres<span class="cnt" id="cMan"></span></button>
+    <button role="tab" data-p="ovw" aria-selected="true">Overview</button>
+    <button role="tab" data-p="man" aria-selected="false">Manoeuvres<span class="cnt" id="cMan"></span></button>
     <button role="tab" data-p="legs">Legs</button>
     <button role="tab" data-p="wind">Wind map</button>
     <button role="tab" data-p="spd">Speed</button>
@@ -444,7 +456,7 @@ tr:hover td{background:rgba(120,160,255,.06)!important}
     <button role="tab" data-p="setup">Setup<span class="cnt" id="cSetup"></span></button>
   </div>
 
-  <section class="panel" id="p-man" role="tabpanel">
+  <section class="panel" id="p-man" role="tabpanel" hidden>
     <div class="bar">
       <span class="lab">Athlete</span><select id="mAth"></select>
       <span class="lab">Type</span>
@@ -461,6 +473,14 @@ tr:hover td{background:rgba(120,160,255,.06)!important}
       <table><thead><tr><th>Athlete</th><th>When</th><th>Type</th><th class="num">Entry</th><th class="num">Min</th><th class="num">Exit</th><th class="num">Kept</th><th class="num">Recovery</th><th class="num">Turn</th><th class="num">Made good · 20 s</th><th>Foiling</th><th></th></tr></thead>
       <tbody id="mRows"></tbody></table>
     </div>
+  </section>
+
+  <section class="panel" id="p-ovw" role="tabpanel">
+    <div class="card" id="ovHead"></div>
+    <div class="card"><h2>Leaderboard <small>this window · click a column to sort · best in each column highlighted</small></h2><div id="ovBoard"></div></div>
+    <div class="card ai"><h2><span class="spark">✦</span> Debrief <small>AI insight · written from the numbers</small></h2><div id="ovDebrief" class="tips"></div>
+      <div class="bar" style="margin-top:10px"><button id="ovCopy">Copy debrief</button><span class="note" id="ovMsg"></span></div></div>
+    <div class="note">VMG from the legs of at least 90 s (see Legs). Manoeuvres: average metres made good in the 20 s around each tack / gybe (see Manoeuvres). Top speed = best 10-second average.</div>
   </section>
 
   <section class="panel" id="p-wind" role="tabpanel" hidden>
@@ -667,6 +687,37 @@ function vAt(tr,t){const i=ri(tr.rs,t);return (i>=0&&i<tr.rs.n&&tr.rs.OK[i])?tr.
 /* Vakaros Atlas .vkx (binary, little endian): fixed-size rows keyed by one byte.
    0x02 = position/velocity/orientation (t ms U8, lat/lon I4 1e-7 deg, SOG, COG, ...). Logged at up to 25 Hz: kept at 5 Hz. */
 const VKX_SIZE={0xFF:7,0xFE:2,0x01:32,0x02:44,0x03:20,0x04:13,0x05:17,0x06:18,0x07:12,0x08:13,0x0A:16,0x0B:16,0x0C:12,0x0E:16,0x0F:16,0x10:12,0x20:13,0x21:52};
+/* Garmin / Coros / Suunto / Wahoo .fit (binary): record messages (global 20) → timestamp, position_lat, position_long */
+function parseFIT(buf,fname){const dv=new DataView(buf),hs=dv.getUint8(0);if(buf.byteLength<14||String.fromCharCode(dv.getUint8(8),dv.getUint8(9),dv.getUint8(10),dv.getUint8(11))!=='.FIT')throw new Error('not a FIT file');
+  const end=Math.min(buf.byteLength,hs+dv.getUint32(4,true)),defs={},out=[];let i=hs,lastTs=0,last=-1e15;const FIT0=631065600;
+  while(i<end){const h=dv.getUint8(i++);let lt,ts=null;
+    if(h&0x80){lt=(h>>5)&3;const off=h&31;ts=(lastTs&~31)+off;if(off<(lastTs&31))ts+=32;}
+    else if(h&0x40){lt=h&15;const dev=h&0x20;const arch=dv.getUint8(i+1),le=arch===0,gm=dv.getUint16(i+2,le),nf=dv.getUint8(i+4);i+=5;const fl=[];let size=0;
+      for(let k=0;k<nf;k++){const f={n:dv.getUint8(i),s:dv.getUint8(i+1),o:size};size+=f.s;fl.push(f);i+=3;}
+      if(dev){const nd=dv.getUint8(i);i++;for(let k=0;k<nd;k++){size+=dv.getUint8(i+1);i+=3;}}
+      defs[lt]={gm,le,fl,size};continue;}
+    else lt=h&15;
+    const d=defs[lt];if(!d)throw new Error('corrupt FIT file');
+    if(d.gm===20){let lat=null,lon=null;for(const f of d.fl){const o=i+f.o;
+        if(f.n===253&&f.s===4){ts=dv.getUint32(o,d.le);}else if(f.n===0&&f.s===4){const v=dv.getInt32(o,d.le);if(v!==0x7FFFFFFF)lat=v*180/2147483648;}else if(f.n===1&&f.s===4){const v=dv.getInt32(o,d.le);if(v!==0x7FFFFFFF)lon=v*180/2147483648;}}
+      if(ts!=null)lastTs=ts;
+      if(ts!=null&&lat!=null&&lon!=null&&Math.abs(lat)<=90&&Math.abs(lon)<=180){const t=(ts+FIT0)*1000;if(t-last>=200){out.push({lat,lon,t});last=t;}}}
+    else{for(const f of d.fl)if(f.n===253&&f.s===4){lastTs=dv.getUint32(i+f.o,d.le);}}
+    i+=d.size;}
+  if(out.length<10)throw new Error('no GPS positions in this FIT file');return {name:fname.replace(/\.fit$/i,''),pts:out};}
+/* .zip (e.g. Garmin "Export original"): take the first .fit/.gpx/.tcx inside */
+async function unzipFirst(buf){const dv=new DataView(buf);let e=buf.byteLength-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('not a zip file');
+  let p=dv.getUint32(e+16,true);const n=dv.getUint16(e+10,true);
+  for(let k=0;k<n;k++){const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+    const name=new TextDecoder().decode(new Uint8Array(buf,p+46,nl));p+=46+nl+xl+cl;if(!/\.(fit|gpx|tcx)$/i.test(name))continue;
+    const ds=lo+30+dv.getUint16(lo+26,true)+dv.getUint16(lo+28,true),raw=new Uint8Array(buf,ds,csz);
+    let data;if(meth===0)data=raw.slice().buffer;else if(meth===8){data=await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();}else continue;
+    return {name:name.split('/').pop(),data};}
+  throw new Error('no FIT/GPX/TCX file inside the zip');}
+async function readTrackFile(f){let nm=f.name,buf=null;
+  if(/\.zip$/i.test(nm)){const z=await unzipFirst(await f.arrayBuffer());nm=z.name;buf=z.data;}
+  const ab=async()=>buf||await f.arrayBuffer(),tx=async()=>buf?new TextDecoder().decode(buf):await f.text();
+  if(/\.fit$/i.test(nm))return parseFIT(await ab(),nm);if(/\.vkx$/i.test(nm))return parseVKX(await ab(),nm);if(/\.(csv|txt)$/i.test(nm))return parseCSV(await tx(),nm);return parseFile(await tx(),nm);}
 function parseVKX(buf,fname){const dv=new DataView(buf),n=buf.byteLength,out=[],line={},timer=[];let i=0,last=-1e15;
   while(i<n){const k=dv.getUint8(i),sz=VKX_SIZE[k];if(sz===undefined||i+1+sz>n)break;const o=i+1;
     if(k===0x02){const t=Number(dv.getBigUint64(o,true)),lat=dv.getInt32(o+8,true)*1e-7,lon=dv.getInt32(o+12,true)*1e-7;
@@ -755,7 +806,7 @@ const dayTracks=()=>{const g=curGroup();return g?g.members:[];};
 const sameTrack=(a,b)=>a!==b&&a.day===b.day&&Math.abs(a.tStart-b.tStart)<3000&&Math.abs(a.tEnd-b.tEnd)<3000;
 function dedupe(){const keep=[];tracks.forEach(t=>{const dup=keep.find(k=>sameTrack(k,t));if(!dup){keep.push(t);return;}if(t.shared&&!dup.shared)keep[keep.indexOf(dup)]=t;});if(keep.length!==tracks.length){tracks=keep;saveTracks();}}
 const visTracks=()=>dayTracks().filter(t=>t.visible);
-const fmtDay=d=>new Intl.DateTimeFormat(LOC,{day:'numeric',month:'short',timeZone:'UTC'}).format(Date.parse(d+'T12:00:00Z'));
+const fmtDay=d=>{const t=Date.parse(d+'T12:00:00Z');return isFinite(t)?new Intl.DateTimeFormat(LOC,{day:'numeric',month:'short',timeZone:'UTC'}).format(t):'';};
 
 /* ---- wind: coach's value first, estimate from the tracks only as a fallback ---- */
 let windSet=store.get('windSet',{});Object.keys(dayWinds).forEach(d=>{if(windSet['day:'+d]==null)windSet['day:'+d]=dayWinds[d];});
@@ -1624,6 +1675,46 @@ function renderWind(){$('wfOn').checked=wfOn;$('wfWin').value=wfWin;$('wfCell').
     if(Math.abs(ds)>=4)tips.push(`On the <b>right</b> side the wind was ${ds>0?'veered':'backed'} by ${Math.round(Math.abs(ds))}° compared with the left: ${ds>0?'on that side starboard tack is lifted and port headed, so the right side is favoured in direction':'on that side port tack is lifted and starboard headed, so the left side is favoured in direction'}.`);}
   if(wi.src==='est')tips.push('Mean wind estimated from the tracks: the shifts are relative to it. Enter the real wind for absolute directions.');
   $('wfTips').innerHTML='<ul>'+tips.map(t=>'<li>'+t+'</li>').join('')+'</ul>';$('wfSides').innerHTML=sidesHtml||'<span class="note">Not enough upwind sailing.</span>';drawWfChart();}
+/* ================= OVERVIEW: one table and one debrief for the session ================= */
+let ovSort={k:'vmgUp',d:-1};
+function overviewRows(){const G=legGroups(),S=riderSummary(G);return visTracks().map(tr=>{const st=stats(tr),R=S.find(r=>r.tr===tr)||{},mv=maneuvers(tr).filter(m=>m.made!=null);
+  const avgMade=t=>{const a=mv.filter(m=>m.type===t);return a.length?{v:a.reduce((x,m)=>x+m.made,0)/a.length,n:a.length}:null;};
+  return {tr,dist:st.dist,foil:st.foil,top:st.max10,avg:st.avg,vmgUp:R.up?R.up.vmg:null,vmgDn:R.dn?R.dn.vmg:null,twaUp:R.up?R.up.twa:null,twaDn:R.dn?R.dn.twa:null,tack:avgMade('T'),gybe:avgMade('G')};});}
+function renderOverview(){if(!day||!visTracks().length){$('ovHead').innerHTML='<div class="note">Open an event with tracks to see the overview.</div>';$('ovBoard').innerHTML='';$('ovDebrief').innerHTML='';return;}const w=aw(),rows=overviewRows(),wi=windInfo(w.t0),n=rows.length;
+  const dur=Math.round((w.t1-w.t0)/60000),Se=typeof wfSeries==='function'?wfSeries():[];let wr='';
+  if(Se.length>=4){const abs=Se.map(q=>windAt(q.t)+q.sh);wr=` · range ${Math.round((Math.min(...abs)+360)%360)}–${Math.round((Math.max(...abs)+360)%360)}°`;}
+  const fleetAvg=rows.filter(r=>r.avg).reduce((a,r)=>a+r.avg,0)/Math.max(1,rows.filter(r=>r.avg).length);
+  $('ovHead').innerHTML=`<div class="ovh"><div><div class="lab">${race?'Race R'+race.n:'Session'}</div><div class="ovt">${esc(dayInfo(day).name||('Training · '+fmtDay(day)))}</div>
+    <div class="note">${fmtHM(w.t0)}–${fmtHM(w.t1)} · ${dur} min · ${n} athlete${n===1?'':'s'}</div></div>
+    <div class="ovk"><div><span>Wind</span><b>${Math.round(wi.w)}°</b><i>${wi.src==='est'?'estimated':'entered'}${wr}</i></div><div><span>Fleet avg speed</span><b>${f1(fleetAvg)} kn</b><i>moving</i></div>
+    <div><span>Best top speed</span><b>${f1(Math.max(...rows.map(r=>r.top||0)))} kn</b><i>${esc((rows.reduce((a,b)=>(b.top||0)>(a.top||0)?b:a,rows[0]||{tr:{name:''}}).tr.name))}</i></div></div></div>`;
+  const cols=[['dist','Distance',r=>r.dist!=null?(r.dist/1852).toFixed(1)+' nm':'–',1],['foil','Foiling',r=>pct(r.foil),1],['top','Top speed',r=>f1(r.top)+' kn',1],['avg','Avg speed',r=>f1(r.avg)+' kn',1],
+    ['vmgUp','VMG ↑',r=>r.vmgUp!=null?f1(r.vmgUp)+' kn':'–',1],['twaUp','TWA ↑',r=>r.twaUp!=null?f0(r.twaUp)+'°':'–',-1],['vmgDn','VMG ↓',r=>r.vmgDn!=null?f1(r.vmgDn)+' kn':'–',1],['twaDn','TWA ↓',r=>r.twaDn!=null?f0(r.twaDn)+'°':'–',1],
+    ['tack','Tack made good',r=>r.tack?f0(r.tack.v)+' m <small>×'+r.tack.n+'</small>':'–',1],['gybe','Gybe made good',r=>r.gybe?f0(r.gybe.v)+' m <small>×'+r.gybe.n+'</small>':'–',1]];
+  const val=(r,k)=>{const v=r[k];return v&&typeof v==='object'?v.v:v;};
+  const best={};cols.forEach(([k,,,dir])=>{const vs=rows.map(r=>val(r,k)).filter(v=>v!=null&&isFinite(v));if(vs.length>1&&Math.max(...vs)!==Math.min(...vs))best[k]=dir>0?Math.max(...vs):Math.min(...vs);});
+  const sorted=[...rows].sort((a,b)=>{const x=val(a,ovSort.k),y=val(b,ovSort.k);if(x==null)return 1;if(y==null)return -1;return (x-y)*ovSort.d;});
+  $('ovBoard').innerHTML=`<div class="tablewrap"><table class="ovtab"><thead><tr><th>#</th><th>Athlete</th>${cols.map(([k,l])=>`<th class="num sortable${ovSort.k===k?' on':''}" data-k="${k}">${l}${ovSort.k===k?(ovSort.d<0?' ▾':' ▴'):''}</th>`).join('')}</tr></thead><tbody>${
+    sorted.map((r,i)=>`<tr><td class="num">${i+1}</td><td>${dotH(r.tr.color)}${esc(r.tr.name)}</td>${cols.map(([k,,fmt])=>{const v=val(r,k);return `<td class="num${best[k]!=null&&v===best[k]?' best':''}">${fmt(r)}</td>`;}).join('')}</tr>`).join('')}</tbody></table></div>`;
+  $('ovBoard').querySelectorAll('th.sortable').forEach(th=>th.onclick=()=>{const k=th.dataset.k;ovSort=ovSort.k===k?{k,d:-ovSort.d}:{k,d:(cols.find(c=>c[0]===k)[3]>0?-1:1)};renderOverview();});
+  // debrief
+  const D=[],P=[];const nm=r=>r.tr.name,by=(k,dir=1)=>{const v=rows.filter(r=>val(r,k)!=null);return v.length?v.reduce((a,b)=>(val(b,k)-val(a,k))*dir>0?b:a):null;};
+  D.push(`${n} athlete${n===1?'':'s'} on the water for ${dur} min, wind ${Math.round(wi.w)}°${wi.src==='est'?' (estimated from the tracks)':''}${wr}.`);P.push(D[0]);
+  const bu=by('vmgUp'),bd=by('vmgDn'),bt=by('tack'),bg=by('gybe'),bf=by('foil');
+  if(bu&&n>1){const t=`Best upwind: <b>${esc(nm(bu))}</b>, ${f1(bu.vmgUp)} kn VMG at ${f0(bu.twaUp)}°.`;D.push(t);P.push(t.replace(/<[^>]+>/g,''));}
+  if(bd&&n>1){const t=`Best downwind: <b>${esc(nm(bd))}</b>, ${f1(bd.vmgDn)} kn VMG at ${f0(bd.twaDn)}°.`;D.push(t);P.push(t.replace(/<[^>]+>/g,''));}
+  if(bt&&bt.tack&&n>1){const t=`Best tacks: <b>${esc(nm(bt))}</b> (${f0(bt.tack.v)} m made good on average). ${bg&&bg.gybe?`Best gybes: <b>${esc(nm(bg))}</b> (${f0(bg.gybe.v)} m).`:''}`;D.push(t);P.push(t.replace(/<[^>]+>/g,''));}
+  if(bf&&n>1&&bf.foil!=null){const lo=by('foil',-1);if(lo&&lo!==bf&&bf.foil-lo.foil>.08){const t=`Foiling time ranges from ${pct(lo.foil)} (${esc(nm(lo))}) to ${pct(bf.foil)} (${esc(nm(bf))}).`;D.push(t);P.push(t.replace(/<[^>]+>/g,''));}}
+  // one focus per athlete
+  rows.forEach(r=>{if(n<2)return;const f=[];
+    if(bu&&r!==bu&&r.vmgUp!=null&&bu.vmgUp-r.vmgUp>=.3){const dT=r.twaUp-bu.twaUp;f.push(`upwind −${f1(bu.vmgUp-r.vmgUp)} kn VMG`+(dT>3?` (sailing ${f0(dT)}° lower: point higher)`:dT<-3?` (pointing ${f0(-dT)}° higher: more speed)`:''));}
+    if(bd&&r!==bd&&r.vmgDn!=null&&bd.vmgDn-r.vmgDn>=.3){const dT=r.twaDn-bd.twaDn;f.push(`downwind −${f1(bd.vmgDn-r.vmgDn)} kn VMG`+(dT<-4?` (sailing ${f0(-dT)}° hotter: go deeper)`:dT>4?` (${f0(dT)}° deeper: keep speed)`:''));}
+    if(bt&&r!==bt&&r.tack&&bt.tack.v-r.tack.v>=5)f.push(`tacks −${f0(bt.tack.v-r.tack.v)} m each`);
+    if(bg&&r!==bg&&r.gybe&&bg.gybe&&bg.gybe.v-r.gybe.v>=5)f.push(`gybes −${f0(bg.gybe.v-r.gybe.v)} m each`);
+    const t=f.length?`<b>${esc(nm(r))}</b> — focus: ${f.slice(0,2).join('; ')}.`:`<b>${esc(nm(r))}</b> — at the top of the group on the main numbers.`;D.push(t);P.push(t.replace(/<[^>]+>/g,''));});
+  if(wi.src==='est'){D.push('<span class="note">Wind estimated from the tracks: enter the measured direction for more reliable VMG and TWA.</span>');}
+  $('ovDebrief').innerHTML='<ul>'+D.map(t=>'<li>'+t+'</li>').join('')+'</ul>';
+  $('ovCopy').onclick=async()=>{const txt=`${dayInfo(day).name||('Training '+fmtDay(day))} – ${race?'R'+race.n:'session'} ${fmtHM(w.t0)}–${fmtHM(w.t1)}\n`+P.map(x=>'• '+x).join('\n');try{await navigator.clipboard.writeText(txt);$('ovMsg').textContent='Copied ✓ — paste it in the team chat.';}catch(e){$('ovMsg').textContent='Copy not allowed by the browser.';}};}
 function renderLegs(){const G=legGroups(),S=riderSummary(G);
   $('legSeg').querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===legFilter);b.onclick=()=>{legFilter=b.dataset.v;renderLegs();};});
   const wi=windInfo(win().t0);$('legWind').textContent=`Wind ${Math.round(wi.w)}° · ${wi.src==='est'?'estimated – enter it for better numbers':'entered'}`;
@@ -1895,9 +1986,9 @@ $('shDel').onclick=async()=>{if(!sheets[day])return;delete sheets[day];store.set
   shDraft=null;rebuildRaces();cache.clear();const rs=racesOfDay(day);selectRace(rs.length?rs[0]:null);showPanel('setup');$('shMsg').textContent='Sheet removed.';};
 
 /* ================= panels ================= */
-let panel='man';
-function showPanel(p){if(p==='ath'&&!$('p-ath'))p='man';panel=p;$('ptabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));['ath','man','legs','wind','spd','pol','start','log','setup'].forEach(k=>{const el=$('p-'+k);if(el)el.hidden=k!==p;});try{store.set('panel',p);}catch(e){}if(p==='ath'){renderList();renderLive();return;}renderPanel();if(wsOn)requestAnimationFrame(()=>{resize();draw();});}
-function renderPanel(){if(panel==='ath')return;({man:renderMan,legs:renderLegs,wind:renderWind,spd:renderSpd,pol:renderPol,start:renderStart,log:renderLogAll,setup:renderSetup})[panel]();}
+let panel='ovw';
+function showPanel(p){if(p==='ath'&&!$('p-ath'))p='man';panel=p;$('ptabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));['ath','ovw','man','legs','wind','spd','pol','start','log','setup'].forEach(k=>{const el=$('p-'+k);if(el)el.hidden=k!==p;});try{store.set('panel',p);}catch(e){}if(p==='ath'){renderList();renderLive();return;}renderPanel();if(wsOn)requestAnimationFrame(()=>{resize();draw();});}
+function renderPanel(){if(panel==='ath')return;({ovw:renderOverview,man:renderMan,legs:renderLegs,wind:renderWind,spd:renderSpd,pol:renderPol,start:renderStart,log:renderLogAll,setup:renderSetup})[panel]();}
 $('aiFab').onclick=()=>{showPanel('legs');setTimeout(()=>{const c=$('askCard');if(c){c.scrollIntoView({behavior:'smooth',block:'center'});$('askQ').focus();}},120);};
 $('ptabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.p)showPanel(b.dataset.p);});
 /* ---- laptop workspace: side navigation, map and replay always in view, the chosen panel beside them ---- */
@@ -1912,7 +2003,7 @@ function wsEnter(){if(wsOn)return;const A=$('analysis'),main=A.querySelector('.m
   const pa=document.createElement('section');pa.className='panel';pa.id='p-ath';pa.setAttribute('role','tabpanel');pan.appendChild(pa);
   [...cols[1].children].forEach(c=>wsMove(c,pa));
   A.querySelectorAll(':scope>section.panel').forEach(sec=>wsMove(sec,pan));
-  main.hidden=true;document.body.classList.add('ws');wsOn=true;showPanel(store.get('panel','ath'));requestAnimationFrame(()=>{fitted=false;resize();refit();draw();});}
+  main.hidden=true;document.body.classList.add('ws');wsOn=true;showPanel(store.get('panel','ovw'));requestAnimationFrame(()=>{fitted=false;resize();refit();draw();});}
 function wsExit(){if(!wsOn)return;['ath','lay'];document.querySelectorAll('.wsOnly').forEach(b=>b.remove());
   for(let i=wsHome.length-1;i>=0;i--){const [el,par,nx]=wsHome[i];par.insertBefore(el,nx);}wsHome.length=0;
   $('p-ath')&&$('p-ath').remove();$('ws')&&$('ws').remove();const main=$('analysis').querySelector('.main');if(main)main.hidden=false;
@@ -2041,7 +2132,7 @@ let daysDoc=null;
 async function setHidden(tr,on){const list=new Set(dayHide[tr.day]||[]);on?list.add(tr.id):list.delete(tr.id);dayHide[tr.day]=[...list];store.set('dayHide',dayHide);hideVer++;cache.clear();allRender();refit();draw();
   if(logMode==='db'&&canWrite){try{await dbRef.doc('days/'+tr.day).set({hide:dayHide[tr.day],auto:!!dayAuto[tr.day]});}catch(e){}}}
 async function loadFiles(files){const msgs=[];let added=0,lastDay=null,sharedN=0;const shareOn=logMode==='db'&&canWrite;
-  for(const f of files){try{const {name,pts}=/\.vkx$/i.test(f.name)?parseVKX(await f.arrayBuffer(),f.name):/\.(csv|txt)$/i.test(f.name)?parseCSV(await f.text(),f.name):parseFile(await f.text(),f.name);const tr=addTrack(name,pts,{color:COLORS[tracks.length%COLORS.length]});if(!tr)throw new Error('too few points');
+  for(const f of files){try{const {name,pts}=await readTrackFile(f);const tr=addTrack(name,pts,{color:COLORS[tracks.length%COLORS.length]});if(!tr)throw new Error('too few points');
     const ex=tracks.find(t=>sameTrack(t,tr));if(ex){msgs.push(f.name+': already loaded as “'+ex.name+'”');lastDay=tr.day;continue;}
     if(shareOn){try{await shareTrack(tr);sharedN++;lastDay=tr.day;added++;continue;}catch(e){msgs.push(f.name+': not shared ('+((e&&e.code)||'error')+'), kept in this browser');}}
     tracks.push(tr);added++;lastDay=tr.day;}
