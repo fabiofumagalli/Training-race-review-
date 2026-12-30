@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>IQtraining</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="team.js?v=7"></script>
+<script src="team.js?v=8"></script>
 <style>
 :root,[data-theme="dark"]{
   --bg:#0F1419; --bg2:#151B22; --panel:#182029; --panel2:#182029; --fg:#E6EDF3; --muted:#8B98A5; --line:#2A3540; --water:#122230; --water2:#122230;
@@ -325,6 +325,9 @@ tr:hover td{background:rgba(120,160,255,.06)!important}
 .coachhd,header button.coachhd,#auth button,#theme{border-color:transparent!important;background-color:transparent!important}
 .coachhd:hover,#theme:hover{background-color:rgba(255,255,255,.06)!important}
 #play{background:linear-gradient(135deg,var(--ai1),var(--ai2))!important;color:#fff!important;border-color:transparent!important;box-shadow:0 6px 20px color-mix(in srgb,var(--ai2) 35%,transparent)}
+.reqbox{margin:4px 0 14px}.req{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.03);margin-bottom:8px;flex-wrap:wrap}
+.req .acts{display:flex;gap:6px;flex-wrap:wrap}.pill{display:inline-block;min-width:18px;padding:1px 7px;border-radius:999px;background:linear-gradient(135deg,var(--ai1),var(--ai2));color:#fff;font-size:11px;font-weight:700;text-align:center}
+.reqbanner{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;border:1px solid color-mix(in srgb,var(--ai2) 50%,var(--line));background:rgba(155,123,255,.08);backdrop-filter:var(--glass)}.reqbanner button{margin-left:auto}
 </style>
 </head>
 <body>
@@ -347,6 +350,7 @@ tr:hover td{background:rgba(120,160,255,.06)!important}
       </form>
       <div class="note">Without the coach text the event has no races or marks, and the wind is estimated from the riders’ tracks (you can type it in the event later).</div>
     </details>
+    <div id="reqBanner" class="reqbanner" hidden></div>
     <div class="hgrid">
       <div><h3 class="hsec">Events</h3><div class="slist" id="hTeam"></div></div>
       <div><h3 class="hsec">My sessions</h3><div class="slist" id="hMine"></div><div class="tiles" id="hTiles" style="margin-top:12px"></div></div>
@@ -525,7 +529,8 @@ tr:hover td{background:rgba(120,160,255,.06)!important}
     </div>
     <div class="card" id="teamCard" hidden>
       <h2>Team <small>admin only · roles</small></h2>
-      <div class="note">Admin: everything. Coach: events, sheets, log, delete any track. Rider: loads own tracks, writes the log. Blocked: no access.</div>
+      <div class="note">New accounts arrive as requests: approve them here. Admin: everything. Coach: events, sheets, log, all tracks. Athlete (rider): own sessions only. Blocked / pending: no access.</div>
+      <div id="reqBox" class="reqbox"></div>
       <label style="display:flex;gap:8px;align-items:center;margin:6px 0"><input type="checkbox" id="accOwn"> Riders see only the sessions where they have a track (off = they see every session)</label>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 10px"><button id="blockAll" class="danger">Block everyone except me</button><span class="note" id="blockMsg"></span></div>
       <div class="tablewrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Since</th></tr></thead><tbody id="teamRows"></tbody></table></div>
@@ -724,7 +729,7 @@ const focusOK=()=>focusId&&visTracks().some(t=>t.id===focusId)?focusId:'';
 function setFocus(id){focusId=id||'';store.set('focus',focusId);if(!focusId&&colorMode==='spd'){colorMode='ath';$('colorMode').value='ath';}renderList();draw();drawSpeed();}
 const saveDataOn=()=>store.set('dataOn',[...dataOn]);     // time range {a,b} in ms
 /* riders see only the events where they sailed: days (and groups of that day) that contain one of their own tracks */
-let onlyOwn=false;   // admin setting (Setup › Team): riders see every session (default) or only the ones they sailed
+let onlyOwn=true;   // admin setting (Setup › Team): riders see every session (default) or only the ones they sailed
 const isRider=()=>!!(onlyOwn&&window.IQ&&IQ.ok&&!IQ.isStaff());
 const myTrack=t=>!t.shared||(myId&&(t.owner===myId||t.athlete===myId));
 const allDays=()=>{if(isRider())return [...new Set(tracks.filter(myTrack).map(t=>t.day))].sort();
@@ -1360,6 +1365,16 @@ function renderTiles(){const el=$('tiles');const rows=visTracks().map(tr=>({tr,s
     tile('Manoeuvres',mans.length,'',`${mans.filter(m=>m.type==='T').length} tacks · ${mans.filter(m=>m.type==='G').length} gybes · ${pct(keep)} kept`,css('--accent2'))+
     tile('Fleet foiling',foil==null?'—':Math.round(foil*100),'%',`above ${foilThr} kn · ${dur(w.t1-w.t0)}`,css('--foil'));}
 let roster=null,rosterLoading=false;async function loadRoster(){if(rosterLoading)return;rosterLoading=true;try{roster=await IQ.team();}catch(e){roster=[];}renderList();}
+/* coach uploads: link each unassigned track to the athlete whose full name is in the file/track name */
+const normN=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+let autoBusy=false;async function autoAssign(force){if(autoBusy||!(window.IQ&&IQ.isStaff())||logMode!=='db'||!canWrite)return;autoBusy=true;try{
+  if(!roster||force)roster=await IQ.team();const ath=(roster||[]).filter(p=>p.role==='rider'||p.role==='coach').map(p=>({p,toks:normN(p.name).split(' ').filter(t=>t.length>=2)})).filter(a=>a.toks.length);
+  let n=0;for(const tr of tracks){if(!tr.shared||tr.athlete)continue;const nm=' '+normN(tr.name)+' ';
+    const hits=ath.filter(a=>a.toks.every(t=>nm.includes(' '+t+' ')));if(hits.length!==1)continue;const p=hits[0].p;
+    try{await dbRef.collection('tracks').doc(tr.id.slice(3)).update({athlete:p.id});tr.athlete=p.id;if(/[_\d]/.test(tr.name)){tr.name=p.name;shareRename(tr,p.name);}n++;}catch(e){}}
+  if(n){renderList();allRender();}}finally{autoBusy=false;}}
+async function renderReqBadge(){if(!(window.IQ&&IQ.role==='admin'))return;let n=0;try{n=(await IQ.team()).filter(p=>p.role==='pending').length;}catch(e){}
+  const b=$('goSetup');if(b)b.innerHTML='Setup'+(n?` <span class="pill">${n}</span>`:'');const h=$('reqBanner');if(h){h.hidden=!n;h.innerHTML=n?`<b>${n} access request${n>1?'s':''}</b> waiting for your approval <button class="primary" id="reqGo">Review</button>`:'';const g=$('reqGo');if(g)g.onclick=()=>{$('goSetup').click();};}}
 function renderList(){const L=$('trkList');L.innerHTML='';const list=dayTracks();
   {const v=visTracks();$('dataAll').textContent=v.length&&v.every(t=>dataOn.has(t.id))?'Data: none':'Data: all';}
   const fo=$('focus');fo.innerHTML='<option value="">Highlight: everyone</option>'+visTracks().map(t=>`<option value="${esc(t.id)}">Highlight: ${esc(t.name)}</option>`).join('');fo.value=focusOK();
@@ -1719,7 +1734,7 @@ async function initLog(){
   try{db.collection('days').onSnapshot(sn=>{const nw={},na={};sn.docs.forEach(d=>{const v=d.data();if(v&&Array.isArray(v.hide))nw[d.id]=v.hide;if(v&&v.auto)na[d.id]=true;});
       if(JSON.stringify(na)!==JSON.stringify(dayAuto)){dayAuto=na;store.set('dayAuto',dayAuto);autoSig='';cache.clear();allRender();draw();}
       if(JSON.stringify(nw)!==JSON.stringify(dayHide)){dayHide=nw;store.set('dayHide',dayHide);hideVer++;cache.clear();allRender();draw();}},()=>{});}catch(e){}
-  try{db.doc('config/access').onSnapshot(sn=>{const v=!!(sn.exists&&sn.data()&&sn.data().onlyOwn);if(v!==onlyOwn){onlyOwn=v;cache.clear();allRender();draw();}if($('accOwn'))$('accOwn').checked=onlyOwn;});}catch(e){}
+  try{db.doc('config/access').onSnapshot(sn=>{const dd=sn.exists&&sn.data();const v=dd&&('onlyOwn' in dd)?!!dd.onlyOwn:true;if(v!==onlyOwn){onlyOwn=v;cache.clear();allRender();draw();}if($('accOwn'))$('accOwn').checked=onlyOwn;});}catch(e){}
   try{windDoc=db.doc('config/wind');windDoc.onSnapshot(sn=>{if(sn.exists){const d=sn.data()||{};const nw={};Object.keys(d).forEach(k=>{if(typeof d[k]==='number')nw[k]=d[k];});
       if(JSON.stringify(nw)!==JSON.stringify(windSet)){windSet=nw;store.set('windSet',windSet);windVer++;cache.clear();allRender();draw();}}
     else if(Object.keys(windSet).length&&canWrite&&!sn.metadata.fromCache){windDoc.set(Object.assign({},windSet)).catch(()=>{});}},()=>{});}catch(e){}
@@ -1825,8 +1840,12 @@ function curSheetRaces(){const sh=sheets[day];if(sh&&sh.races)return sh.races.ma
 function renderEvent(){$('evDel').hidden=!(window.IQ&&IQ.ok&&IQ.isStaff());$('evDay').value=$('evDay').value||day;const sh=sheets[$('evDay').value];if(document.activeElement!==$('evName'))$('evName').value=sh&&sh.name||'';
   $('evWhere').textContent=logMode==='db'?'shared with the team':'sign in to share it';}
 async function renderTeam(){const c=$('teamCard');if(!(window.IQ&&IQ.role==='admin')){c.hidden=true;return;}c.hidden=false;
-  const tb=$('teamRows');const list=await IQ.team();tb.innerHTML='';
-  list.forEach(p=>{const tr=document.createElement('tr');tr.innerHTML=`<td></td><td></td><td><select><option>admin</option><option>coach</option><option>rider</option><option>blocked</option></select></td><td>${new Date(p.created_at).toLocaleDateString('en-GB')}</td>`;
+  const tb=$('teamRows');const list=await IQ.team();tb.innerHTML='';roster=list;
+  const pend=list.filter(p=>p.role==='pending');const rq=$('reqBox');
+  rq.innerHTML=pend.length?`<h3 style="margin:0 0 8px">Access requests <span class="pill">${pend.length}</span></h3>`+pend.map(p=>`<div class="req" data-id="${esc(p.id)}"><div><b>${esc(p.name||'')}</b><div class="note">${esc(p.email||'')} · ${new Date(p.created_at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</div></div>
+      <div class="acts"><button class="primary" data-r="rider">Approve as athlete</button><button data-r="coach">As coach</button><button data-r="blocked">Decline</button></div></div>`).join(''):'<div class="note">No pending access requests.</div>';
+  rq.querySelectorAll('.req button').forEach(b=>b.onclick=async()=>{const id=b.closest('.req').dataset.id;b.disabled=true;try{await IQ.setRole(id,b.dataset.r);if(b.dataset.r!=='blocked')autoAssign(true);renderTeam();renderReqBadge();}catch(e){alertMsg('Not changed: '+(e.message||e));b.disabled=false;}});
+  list.filter(p=>p.role!=='pending').forEach(p=>{const tr=document.createElement('tr');tr.innerHTML=`<td></td><td></td><td><select><option>admin</option><option>coach</option><option>rider</option><option>pending</option><option>blocked</option></select></td><td>${new Date(p.created_at).toLocaleDateString('en-GB')}</td>`;
     tr.children[0].textContent=p.name||'';tr.children[1].textContent=p.email||'';const sel=tr.querySelector('select');sel.value=p.role;sel.disabled=p.id===IQ.user.id;
     sel.onchange=async()=>{try{await IQ.setRole(p.id,sel.value);}catch(e){alertMsg('Role not changed: '+(e.message||e));sel.value=p.role;}};tb.appendChild(tr);});}
 $('accOwn').onchange=async e=>{try{await dbRef.doc('config/access').set({onlyOwn:e.target.checked});}catch(err){e.target.checked=onlyOwn;}};
@@ -1901,7 +1920,7 @@ function wsExit(){if(!wsOn)return;['ath','lay'];document.querySelectorAll('.wsOn
 function addClassicSwitch(){if($('wsBack')||innerWidth<1180)return;const b=document.createElement('button');b.id='wsBack';b.className='coachhd';b.textContent='Side panel layout';b.onclick=()=>{store.set('ws',true);b.remove();wsEnter();};$('ptabs').appendChild(b);}
 function wsCheck(){const want=innerWidth>=1180&&store.get('ws',true);if(want)wsEnter();else{wsExit();if(innerWidth>=1180)addClassicSwitch();}}
 addEventListener('resize',()=>{clearTimeout(wsCheck.t);wsCheck.t=setTimeout(wsCheck,200);});
-$('goSetup').onclick=()=>{showPanel('setup');setTimeout(()=>$('ptabs').scrollIntoView({behavior:'smooth'}),50);};
+$('goSetup').onclick=()=>{if(pageView==='home'){const ds=allDays();if(ds.length)openDay(ds[ds.length-1]);else showView('analysis');}setTimeout(()=>{showPanel('setup');renderTeam();const t=$('teamCard');(t&&!t.hidden?t:$('ptabs')).scrollIntoView({behavior:'smooth',block:'start'});},400);};
 $('openLog').onclick=()=>{showPanel('log');$('p-log').scrollIntoView({behavior:'smooth'});};
 $('noteHere').onclick=()=>{playing=false;renderClock();showPanel('log');$('lAttach').checked=true;$('lRace').value=race?race.key:'';$('p-log').scrollIntoView({behavior:'smooth'});setTimeout(()=>$('lText').focus(),300);};
 $('mAth').addEventListener('change',e=>{mAth=e.target.value;renderMan();});
@@ -2006,7 +2025,7 @@ function encodeTrack(raw){let step=1000,pts;
 function decodeTrack(str){const out=[];let la=0,lo=0,t=0;str.split(';').forEach((s,i)=>{const a=s.split(',').map(Number);
   if(i===0){la=a[0];lo=a[1];t=a[2];}else{la+=a[0];lo+=a[1];t+=a.length>2?a[2]:1;}out.push({lat:la/1e6,lon:lo/1e6,t:t*1000});});return out;}
 const sharedSeen=new Map();
-function onTracksSnap(snap){let ch=false;const ids=new Set();
+function onTracksSnap(snap){if(window.IQ&&IQ.isStaff()){clearTimeout(window.__aa);window.__aa=setTimeout(()=>autoAssign(),2000);}let ch=false;const ids=new Set();
   snap.docs.forEach(d=>{const v=d.data();if(!v||typeof v.enc!=='string')return;const id='db-'+d.id;ids.add(id);const ver=v.created+'|'+v.n;
     const ex=tracks.find(t=>t.id===id);
     if(ex&&sharedSeen.get(id)===ver){if(v.name&&ex.name!==v.name){ex.name=String(v.name).slice(0,60);ch=true;}if((v.athlete||null)!==ex.athlete){ex.athlete=v.athlete||null;ch=true;}return;}
@@ -2049,11 +2068,11 @@ const sd=store.get('day',null),sr=store.get('race',null);
 day=allDays().includes(sd)?sd:allDays()[allDays().length-1];
 race=sr&&sr.startsWith('S:')?null:(RACES.find(r=>r.key===sr&&r.day===day)||racesOfDay(day)[0]||null);
 rel=race?-30:0;lastFit=race?'start':'all';
-(async()=>{if(!window.IQ||!(await IQ.gate('en',{public:true})))return;if(IQ.viewer)document.body.classList.add('viewer');
+(async()=>{if(!window.IQ||!(await IQ.gate('en')))return;if(IQ.viewer)document.body.classList.add('viewer');
   const realStaff=IQ.isStaff();let pv=false;try{pv=sessionStorage.getItem('iq-preview')==='rider';}catch(e){}
   if(realStaff){const b=$('asRider');b.hidden=false;if(pv){IQ.isStaff=()=>false;IQ.role='rider';b.textContent='✕ Exit rider view';b.style.borderColor='var(--warn)';const bar=document.createElement('div');bar.className='status';bar.textContent='Rider view: this is what a rider sees. Coach and admin tools are hidden.';document.querySelector('.wrap').insertBefore(bar,document.querySelector('.wrap').children[1]);}
     b.onclick=()=>{try{pv?sessionStorage.removeItem('iq-preview'):sessionStorage.setItem('iq-preview','rider');}catch(e){}location.reload();};}
-  if(!IQ.isStaff()){document.body.classList.add('rider');}wsCheck();routeHash();loadPublished();initLog();
+  if(!IQ.isStaff()){document.body.classList.add('rider');}wsCheck();routeHash();loadPublished();initLog();setTimeout(()=>{renderReqBadge();autoAssign();},2500);setInterval(renderReqBadge,120000);
   // riders land straight on the latest event: Race 1 if the coach logged races, otherwise the session
   if(!IQ.isStaff()&&!location.hash){autoR1=true;let tries=0;const go=()=>{const days=allDays();
       if(days.length&&tries>=3){if(pageView==='home'&&!location.hash)openDay(days[days.length-1]);setTimeout(()=>autoR1=false,8000);return;}if(++tries<40)setTimeout(go,300);};go();}
