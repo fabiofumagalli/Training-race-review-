@@ -87,7 +87,7 @@ body.lock{overflow:hidden}
 #hudSpark{width:100%;height:44px}
 @media (max-width:600px){.hud{position:static;width:auto;border-radius:0;border-left:0;border-right:0;box-shadow:none}}
 body.viewer #hActions,body.viewer #hNew,body.viewer #drop,body.viewer .trk .edit,body.viewer .trk select.asg,body.viewer .delEv,body.viewer #asRider,body.viewer #goSetup,body.viewer [data-p="setup"],body.viewer #p-setup,body.viewer .coachhd[href*="sessione"],body.viewer #gunBar,body.viewer #noteHere,body.viewer #logForm{display:none!important}
-body.rider #goSetup,body.rider [data-p="setup"],body.rider #hNew,body.rider .coachhd[href*="sessione"],body.rider a.coachhd[href="sessione.html"],body.rider #p-setup,body.rider #gunBar,body.rider #noteHere+*{display:none!important}
+body.rider #goSetup,body.rider [data-p="setup"],body.rider #hNew,body.rider .coachhd[href*="sessione"],body.rider a.coachhd[href="sessione.html?v=50"],body.rider #p-setup,body.rider #gunBar,body.rider #noteHere+*{display:none!important}
 .hero{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;padding:18px;border-radius:10px;border:1px solid var(--line);
   background:var(--panel);box-shadow:var(--shadow)}
 .hero h2{font-family:var(--num);font-weight:500;font-size:34px;margin:4px 0 2px;letter-spacing:.3px}
@@ -340,7 +340,7 @@ tr:hover td{background:rgba(120,160,255,.06)!important}
 <div class="wrap">
   <header>
     <div class="brand"><div class="wm">IQ<b>TRAINING</b></div><span class="crumb" id="crumb"></span></div>
-    <div class="bar"><div class="bar" id="days" role="group" aria-label="Day"></div><button class="coachhd" id="goHome">Home</button><button class="coachhd" id="asRider" hidden title="See the app as a rider sees it">View as rider</button><span id="auth"></span><button class="coachhd" id="goSetup">Setup</button><a class="coachhd" href="sessione.html" target="_blank" rel="noopener" title="Open the coach page for the water">Coach page</a><button class="icon-btn" id="theme" aria-label="Switch light or dark theme">☀</button></div>
+    <div class="bar"><div class="bar" id="days" role="group" aria-label="Day"></div><button class="coachhd" id="goHome">Home</button><button class="coachhd" id="asRider" hidden title="See the app as a rider sees it">View as rider</button><span id="auth"></span><button class="coachhd" id="goSetup">Setup</button><a class="coachhd" href="sessione.html?v=50" title="Open the coach page for the water">Coach page</a><button class="icon-btn" id="theme" aria-label="Switch light or dark theme">☀</button></div>
   </header>
   <div class="status" id="teamStatus" hidden></div>
   <section id="home" hidden>
@@ -559,7 +559,7 @@ tr:hover td{background:rgba(120,160,255,.06)!important}
     <div class="card">
       <h2>Session sheet <small id="shWhere"></small></h2>
       <div class="note" id="shState"></div>
-      <a class="coachlink" href="sessione.html" target="_blank" rel="noopener"><span></span><span><b>Open the coach page</b><br><small>On the water, with GPS: start, finish, wind and marks → “Copia per IQtraining”</small></span><span>↗</span></a>
+      <a class="coachlink" href="sessione.html?v=50"><span></span><span><b>Open the coach page</b><br><small>On the water, with GPS: start, finish, wind and marks → “Copia per IQtraining”</small></span><span>↗</span></a>
       <div class="note">The coach’s sheet sets, for every race, the start (and finish) time, sequence, wind and — if the coach logged them — pin, committee boat and mark 1. Paste the text from the coach page and press <b>Read sheet</b>, or just type the races in the table. If there was no coach, leave this empty and type the wind in the wind box at the top.</div>
       <textarea id="shText" rows="6" placeholder="Paste the coach's session sheet here" style="width:100%;resize:vertical"></textarea>
       <div class="bar"><button id="shRead" class="primary">Read &amp; save sheet</button><button id="shAdd">+ Add race</button><span style="flex:1"></span><span class="note" id="shMsg"></span></div>
