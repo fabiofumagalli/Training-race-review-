@@ -395,7 +395,7 @@ $('day').addEventListener('change',e=>{const v=e.target.value;if(!/^\d{4}-\d{2}-
 $('delRace').onclick=function(){const b=this;if(S.races.length<2)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tocca ancora per eliminare R'+race().n;setTimeout(()=>{b.dataset.arm='';b.textContent='Elimina regata';},3000);return;}
   b.dataset.arm='';b.textContent='Elimina regata';const n=race().n;S.races.splice(cur,1);cur=Math.max(0,cur-1);S.log.push({t:clock(new Date()),r:n,txt:'regata eliminata'});changed();};
 $('delDay').onclick=async function(){const b=this;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tocca ancora: elimini tutto il log del '+S.day;setTimeout(()=>{b.dataset.arm='';b.textContent='Elimina log del giorno';},4000);return;}
-  b.dataset.arm='';b.textContent='Elimina log del giorno';clearTimeout(pushT);const d=S.day;S=blank(d);S.updatedAt=Date.now();cur=0;ls.set('sess-'+d,S);render();
+  b.dataset.arm='';b.textContent='Elimina log del giorno';clearTimeout(pushT);const d=S.day;ls.set('sess-bak-'+d,S);S=blank(d);S.updatedAt=Date.now();cur=0;ls.set('sess-'+d,S);render();
   if(window.IQ&&IQ.ok){try{await IQ.db.doc('sheets/'+d).delete();setSync('ok','Log del '+d+' eliminato dall’evento');}catch(e){setSync('err','Non eliminato dall’evento: riprova con connessione');}}else setSync('ok','Log del '+d+' eliminato da questo telefono');};
 function summary(){const f=p=>p?p.lat.toFixed(6)+', '+p.lon.toFixed(6)+(p.acc?' (±'+Math.round(p.acc)+' m'+(p.ok?', verificato':'')+')':''):'';const out=['IQtraining session sheet · '+S.day];
   S.races.forEach(r=>{out.push('');out.push('R'+r.n);

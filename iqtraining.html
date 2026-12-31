@@ -641,7 +641,9 @@ function prepRace(src,day,from){const r=Object.assign({},src,{day,from});r.key=d
     const v=sub(r.C,r.P); const n={x:-v.y/r.L,y:v.x/r.L}; r.nv=dot(n,sub(r.M,r.P))>0?n:{x:-n.x,y:-n.y};}
   return r;}
 const geo=r=>!!(r&&r.P);
-let sheets=store.get('sheets',{});      // day -> {races:[...], updated, author}
+let sheets=store.get('sheets',{});
+// keep a local copy of every coach log ever seen, so a deleted one can be restored
+const sheetsBak=Object.assign({},store.get('sheetsBak',{}),sheets);store.set('sheetsBak',sheetsBak);      // day -> {races:[...], updated, author}
 let dayAuto=store.get('dayAuto',{});window.IQraces=()=>RACES;
 function rebuildRaces(){RACES.length=0;const days=new Set(BUILTIN.map(r=>r.day));Object.keys(sheets).forEach(d=>days.add(d));Object.keys(dayAuto).forEach(d=>{if(dayAuto[d])days.add(d);});
   [...days].sort().forEach(d=>{const sh=sheets[d];
@@ -1821,7 +1823,7 @@ async function initLog(){
   dbRef=db;logMode='db';setStatus('Connecting to the team data…');
   try{db.collection('tracks').onSnapshot(onTracksSnap,()=>{});}catch(e){}
   try{db.collection('sheets').onSnapshot(sn=>{const nw={};sn.docs.forEach(d=>{const v=d.data();if(v&&Array.isArray(v.races))nw[d.id]=v;});
-      if(JSON.stringify(nw)!==JSON.stringify(sheets)){sheets=nw;store.set('sheets',sheets);rebuildRaces();const k=race&&race.key;race=k?RACES.find(r=>r.key===k)||null:null;if(autoR1&&!race&&pageView==='analysis'){const rs=racesOfDay(day);if(rs.length){selectRace(rs[0]);return;}}cache.clear();allRender();refit();draw();}},()=>{});}catch(e){}
+      Object.keys(nw).forEach(k=>{sheetsBak[k]=nw[k];});store.set('sheetsBak',sheetsBak);offerRestore(nw,sheetsBak,db);if(JSON.stringify(nw)!==JSON.stringify(sheets)){sheets=nw;store.set('sheets',sheets);rebuildRaces();const k=race&&race.key;race=k?RACES.find(r=>r.key===k)||null:null;if(autoR1&&!race&&pageView==='analysis'){const rs=racesOfDay(day);if(rs.length){selectRace(rs[0]);return;}}cache.clear();allRender();refit();draw();}},()=>{});}catch(e){}
   try{db.collection('days').onSnapshot(sn=>{const nw={},na={};sn.docs.forEach(d=>{const v=d.data();if(v&&Array.isArray(v.hide))nw[d.id]=v.hide;if(v&&v.auto)na[d.id]=true;});
       if(JSON.stringify(na)!==JSON.stringify(dayAuto)){dayAuto=na;store.set('dayAuto',dayAuto);autoSig='';cache.clear();allRender();draw();}
       if(JSON.stringify(nw)!==JSON.stringify(dayHide)){dayHide=nw;store.set('dayHide',dayHide);hideVer++;cache.clear();allRender();draw();}},()=>{});}catch(e){}
@@ -2172,5 +2174,12 @@ rel=race?-30:0;lastFit=race?'start':'all';
 
 // iOS greys out .gpx/.fit in Files when an accept list is set: drop it there
 if(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)){['hFile','file'].forEach(id=>{const el=document.getElementById(id);if(el)el.removeAttribute('accept');});}
+
+function offerRestore(nw,sheetsBak,dbRef){try{if(!(window.IQ&&(IQ.role==='admin'||IQ.role==='coach')))return;const miss=Object.keys(sheetsBak).filter(k=>!nw[k]&&sheetsBak[k]&&Array.isArray(sheetsBak[k].races)&&sheetsBak[k].races.length).sort().reverse();
+  let bx=document.getElementById('restoreBox');if(!miss.length){if(bx)bx.remove();return;}
+  if(!bx){bx=document.createElement('div');bx.id='restoreBox';bx.style.cssText='position:fixed;left:12px;right:12px;bottom:16px;z-index:9999;background:rgba(20,28,44,.92);border:1px solid #5AA8FF;border-radius:14px;padding:12px 14px;color:#fff;font:14px system-ui;box-shadow:0 8px 30px rgba(0,0,0,.5)';document.body.appendChild(bx);}
+  bx.innerHTML='<b>Coach log eliminato trovato su questo dispositivo</b><div style="margin:6px 0 8px;opacity:.8">'+miss.map(k=>k+' · '+sheetsBak[k].races.length+' regate').join('<br>')+'</div>'+miss.map(k=>'<button data-k="'+k+'" style="margin:2px 6px 2px 0;padding:8px 12px;border-radius:10px;border:0;background:linear-gradient(90deg,#5AA8FF,#9B7BFF);color:#fff;font-weight:600">Ripristina '+k+'</button>').join('')+'<button id="rsNo" style="padding:8px 12px;border-radius:10px;border:1px solid #556;background:none;color:#ccd">Ignora</button>';
+  bx.querySelectorAll('button[data-k]').forEach(b=>b.onclick=async()=>{const k=b.dataset.k;b.textContent='Ripristino…';try{await dbRef.doc('sheets/'+k).set(Object.assign({},sheetsBak[k],{updated:Date.now()}));b.textContent='Ripristinato ✓';}catch(e){b.textContent='Errore: riprova';}});
+  bx.querySelector('#rsNo').onclick=()=>{miss.forEach(k=>delete sheetsBak[k]);store.set('sheetsBak',sheetsBak);bx.remove();};}catch(e){console.log('RSERR',e.message)}}
 </script>
 </body></html>
