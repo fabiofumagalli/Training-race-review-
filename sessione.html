@@ -161,6 +161,7 @@ input,textarea{font:inherit;color:var(--fg);background:var(--bg);border:1px soli
   <div class="foot">
     <button id="copyBtn">Copia per IQtraining</button>
     <button id="delRace" class="danger">Elimina regata</button>
+    <button id="delDay" class="danger">Elimina log del giorno</button>
   </div>
   <textarea id="copyArea" readonly aria-label="Riepilogo da copiare"></textarea>
   <div class="note">Tutto resta salvato su questo telefono, anche se chiudi la pagina. A fine giornata premi <b>Copia per IQtraining</b>, poi in IQtraining apri <b>Setup</b>, incolla e premi <b>Read &amp; save sheet</b>. Se hai fatto l’accesso (in alto) non serve: regate, vento e boe vanno da sole nell’evento del giorno. Funziona anche incollato in chat a Claude. <a href="iqtraining.html" style="color:inherit;font-weight:600">Apri IQtraining →</a></div>
@@ -393,6 +394,9 @@ let nt=null;$('note').addEventListener('input',e=>{race().note=e.target.value;S.
 $('day').addEventListener('change',e=>{const v=e.target.value;if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return;day=v;ls.set('sess-day',day);S=loadLocal(day);cur=S.races.length-1;render();subscribe();if(window.IQ&&IQ.ok){setSync('ok','Collegato all’evento '+S.day);if(S.updatedAt&&toSheet().length){onLoadPush=true;schedule();}}});
 $('delRace').onclick=function(){const b=this;if(S.races.length<2)return;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tocca ancora per eliminare R'+race().n;setTimeout(()=>{b.dataset.arm='';b.textContent='Elimina regata';},3000);return;}
   b.dataset.arm='';b.textContent='Elimina regata';const n=race().n;S.races.splice(cur,1);cur=Math.max(0,cur-1);S.log.push({t:clock(new Date()),r:n,txt:'regata eliminata'});changed();};
+$('delDay').onclick=async function(){const b=this;if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='Tocca ancora: elimini tutto il log del '+S.day;setTimeout(()=>{b.dataset.arm='';b.textContent='Elimina log del giorno';},4000);return;}
+  b.dataset.arm='';b.textContent='Elimina log del giorno';clearTimeout(pushT);const d=S.day;S=blank(d);S.updatedAt=Date.now();cur=0;ls.set('sess-'+d,S);render();
+  if(window.IQ&&IQ.ok){try{await IQ.db.doc('sheets/'+d).delete();setSync('ok','Log del '+d+' eliminato dall’evento');}catch(e){setSync('err','Non eliminato dall’evento: riprova con connessione');}}else setSync('ok','Log del '+d+' eliminato da questo telefono');};
 function summary(){const f=p=>p?p.lat.toFixed(6)+', '+p.lon.toFixed(6)+(p.acc?' (±'+Math.round(p.acc)+' m'+(p.ok?', verificato':'')+')':''):'';const out=['IQtraining session sheet · '+S.day];
   S.races.forEach(r=>{out.push('');out.push('R'+r.n);
     if(r.signal&&r.seq)out.push(`signal ${r.signal} (sequence −${r.seq}:00) → start ${r.gun||'?'}`);else out.push(`start ${r.gun||'?'} (sequence −${r.seq||3}:00)`);
