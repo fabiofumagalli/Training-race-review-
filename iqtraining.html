@@ -334,6 +334,46 @@ tr:hover td{background:rgba(120,160,255,.06)!important}
 [data-theme="light"] .ovtab td.best{color:var(--fg)}.ovtab small{color:var(--muted);font-weight:400}
 .howto{margin-top:10px}.howto summary{cursor:pointer;color:var(--accent);font-weight:600;font-size:13.5px;list-style:none}.howto summary::-webkit-details-marker{display:none}.howto summary::before{content:'＋ ';}.howto[open] summary::before{content:'－ ';}
 .howgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:10px 0}.howgrid>div{padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.03);font-size:13px;line-height:1.45}.howgrid ol{margin:6px 0 0;padding-left:18px}.howgrid li{margin:3px 0}
+
+/* ---- video player ---- */
+.plyStage{position:relative;background:#000;border-radius:14px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/9;max-height:70vh;display:flex;align-items:center;justify-content:center}
+.plyStage video{width:100%;height:100%;object-fit:contain;display:block;background:#000}
+.plyTop{position:absolute;left:12px;top:10px;display:flex;gap:8px;align-items:center;padding:6px 10px;border-radius:10px;background:rgba(8,12,20,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-size:13px}
+.plyTop #plyClock{font-variant-numeric:tabular-nums;opacity:.85}
+.plyDot{width:10px;height:10px;border-radius:50%}
+.plyTiles{position:absolute;left:12px;bottom:12px;display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap;max-width:calc(100% - 170px)}
+.plyT{display:flex;flex-direction:column;padding:6px 10px;border-radius:10px;background:rgba(8,12,20,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;min-width:62px;line-height:1.1}
+.plyT span{font-size:10px;letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+.plyT b{font-size:20px;font-variant-numeric:tabular-nums;font-weight:650}
+.plyT i{font-style:normal;font-size:10px;opacity:.6}
+.plyT.big b{font-size:34px}
+.plyT.hr b{color:#FF6B7A}
+.plyFoil{align-self:center;font-size:11px;font-weight:700;letter-spacing:.06em;padding:4px 8px;border-radius:8px}
+.plyMini{position:absolute;right:12px;bottom:12px;width:140px;height:140px;border-radius:12px;background:rgba(8,12,20,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.plyOff{position:absolute;top:10px;right:12px;padding:6px 10px;border-radius:10px;background:rgba(180,90,20,.8);color:#fff;font-size:12px}
+.plyFs{position:absolute;top:10px;right:12px;width:34px;height:34px;border-radius:10px;border:0!important;background:rgba(8,12,20,.55)!important;color:#fff!important;font-size:18px;cursor:pointer}
+.plyOff:not([hidden])~.plyFs{top:46px}
+.plyStage.theater{position:fixed;inset:0;z-index:9000;border-radius:0;max-height:none;aspect-ratio:auto;border:0}
+.plyStage:fullscreen{max-height:none;aspect-ratio:auto;border-radius:0}
+.plyCtl{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.plyCtl #plyPlay{min-width:56px}
+.plyChart{width:100%;height:120px;display:block;margin-top:8px;border-radius:10px;background:var(--panel);border:1px solid var(--line);cursor:pointer;touch-action:none}
+.plySync summary{cursor:pointer;list-style:none}
+.plySync summary::-webkit-details-marker{display:none}
+@media(max-width:700px){.plyT{min-width:48px;padding:4px 7px}.plyT b{font-size:15px}.plyT.big b{font-size:24px}.plyMini{width:88px;height:88px;right:8px;bottom:8px}.plyTiles{left:8px;bottom:8px;gap:4px;max-width:calc(100% - 104px)}.plyT span{font-size:8px}}
+
+/* player: the video gets the wide column on laptops */
+body.ws.plyWide #ws{grid-template-columns:172px minmax(340px,.8fr) minmax(0,1.5fr)!important}
+@media (min-width:1700px){body.ws.plyWide #ws{grid-template-columns:210px minmax(420px,.8fr) minmax(0,1.6fr)!important}}
+.plyStage{container-type:inline-size}
+.plyT{padding:clamp(3px,.9cqw,7px) clamp(6px,1.4cqw,11px);min-width:0}
+.plyT b{font-size:clamp(13px,3.1cqw,24px)}
+.plyT.big b{font-size:clamp(20px,6cqw,44px)}
+.plyT span{font-size:clamp(7px,1.3cqw,11px)}
+.plyMini{width:clamp(76px,19cqw,180px);height:clamp(76px,19cqw,180px)}
+.plyTiles{max-width:calc(100% - clamp(90px,22cqw,200px))}
+.plyTop{font-size:clamp(11px,1.8cqw,14px)}
+body.plyWide #hud{display:none!important}
 </style>
 </head>
 <body>
@@ -446,6 +486,7 @@ tr:hover td{background:rgba(120,160,255,.06)!important}
 
   <div class="ptabs" role="tablist" id="ptabs">
     <button role="tab" data-p="ovw" aria-selected="true">Overview</button>
+    <button role="tab" data-p="play" aria-selected="false">Player</button>
     <button role="tab" data-p="man" aria-selected="false">Manoeuvres<span class="cnt" id="cMan"></span></button>
     <button role="tab" data-p="legs">Legs</button>
     <button role="tab" data-p="wind">Wind map</button>
@@ -455,6 +496,48 @@ tr:hover td{background:rgba(120,160,255,.06)!important}
     <button role="tab" data-p="log">Coach log<span class="cnt" id="cLog"></span></button>
     <button role="tab" data-p="setup">Setup<span class="cnt" id="cSetup"></span></button>
   </div>
+
+  <section class="panel" id="p-play" role="tabpanel" hidden>
+    <div class="bar">
+      <label class="btn primary" id="plyAddL" style="cursor:pointer">＋ Add video<input type="file" id="plyFile" accept="video/*,.mp4,.mov,.m4v" multiple hidden></label>
+      <span class="lab">Video</span><select id="plyList"></select>
+      <span class="lab">Athlete</span><select id="plyAth"></select>
+    </div>
+    <div id="plyEmpty" class="card"><b>Video player</b><div class="note">Add a video filmed during this session (phone, GoPro, Insta360, drone). The app reads the time the video was recorded and plays it together with the athlete's GPS track: speed, VMG, angle to the wind and heart rate (when the watch recorded it) appear on the video, and the map moves with it. The video stays on this device; nothing is uploaded.</div></div>
+    <div id="plyBox" hidden>
+      <div class="plyStage" id="plyStage">
+        <video id="plyVid" playsinline preload="metadata"></video>
+        <div class="plyTop"><span class="plyDot" id="plyDot"></span><b id="plyName"></b><span id="plyClock"></span></div>
+        <div class="plyTiles" id="plyTiles">
+          <div class="plyT big"><span>Speed</span><b id="plySpd">—</b><i>kn</i></div>
+          <div class="plyT"><span>VMG</span><b id="plyVmg">—</b><i>kn</i></div>
+          <div class="plyT"><span>TWA</span><b id="plyTwa">—</b></div>
+          <div class="plyT"><span>Heading</span><b id="plyCog">—</b></div>
+          <div class="plyT hr" id="plyHrT"><span>Heart rate</span><b id="plyHr">—</b><i>bpm</i></div>
+          <div class="plyFoil" id="plyFoil"></div>
+        </div>
+        <canvas class="plyMini" id="plyMini"></canvas>
+        <div class="plyOff" id="plyOff" hidden>Outside the GPS track</div>
+        <button class="plyFs" id="plyFs" title="Full screen">⤢</button>
+      </div>
+      <div class="plyCtl">
+        <button id="plyPlay" class="btn primary">▶</button>
+        <button class="btn" data-j="-10">−10 s</button><button class="btn" data-j="-2">−2 s</button><button class="btn" data-j="2">+2 s</button><button class="btn" data-j="10">+10 s</button>
+        <select id="plyRate"><option value="0.25">0.25×</option><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+        <span class="note" id="plyPos"></span>
+      </div>
+      <canvas class="plyChart" id="plyChart"></canvas>
+      <div class="note" id="plyLegend"></div>
+      <details class="card plySync" id="plySync">
+        <summary><b>Sync</b> <span class="note" id="plySyncSum"></span></summary>
+        <div class="note">The video start comes from the camera clock. If the data look early or late, nudge it here. Fastest way: pause the video on a clear moment (a tack, a gybe, the gun), move the map replay to the same moment, then press <b>Match video to map time</b>.</div>
+        <div class="bar">
+          <button class="btn" data-o="-3600000">−1 h</button><button class="btn" data-o="-10000">−10 s</button><button class="btn" data-o="-1000">−1 s</button><button class="btn" data-o="1000">+1 s</button><button class="btn" data-o="10000">+10 s</button><button class="btn" data-o="3600000">+1 h</button>
+        </div>
+        <div class="bar"><button class="btn primary" id="plyMatch">Match video to map time</button><button class="btn" id="plyReset">Reset to camera clock</button><button class="btn" id="plyDel">Remove video</button></div>
+      </details>
+    </div>
+  </section>
 
   <section class="panel" id="p-man" role="tabpanel" hidden>
     <div class="bar">
@@ -675,11 +758,17 @@ function resample(pts){
 function addTrack(name,raw,opts={}){
   raw=raw.filter(p=>isFinite(p.lat)&&isFinite(p.lon)&&isFinite(p.t)).sort((a,b)=>a.t-b.t);
   if(raw.length<5)return null;
-  const pts=raw.map(p=>Object.assign(xy(p),{t:p.t,lat:p.lat,lon:p.lon}));
+  const pts=raw.map(p=>{const q=Object.assign(xy(p),{t:p.t,lat:p.lat,lon:p.lon});if(p.hr)q.hr=p.hr;return q;});
   let cx=0,cy=0;pts.forEach(p=>{cx+=p.x;cy+=p.y;});cx/=pts.length;cy/=pts.length;
   return {day:opts.day||dayOfMs(pts[Math.floor(pts.length/2)].t),id:opts.id||('t'+Date.now()+Math.random().toString(36).slice(2,6)),name,owner:opts.owner||null,athlete:opts.athlete||null,shared:!!opts.shared,
-    color:opts.color||COLORS[nextColor++%COLORS.length],visible:true,raw:pts,rs:resample(pts),tStart:pts[0].t,tEnd:pts[pts.length-1].t,cx,cy};
+    color:opts.color||COLORS[nextColor++%COLORS.length],visible:true,raw:pts,rs:(()=>{const rs=resample(pts);rs.HR=hrSeries(rs,pts.filter(p=>p.hr).concat(opts.hrPts||[]));return rs;})(),tStart:pts[0].t,tEnd:pts[pts.length-1].t,cx,cy};
 }
+function hrSeries(rs,hp){if(!hp.length)return null;hp.sort((a,b)=>a.t-b.t);const A=new Uint8Array(rs.n);let j=0;
+  for(let i=0;i<rs.n;i++){const t=rs.t0+i*1000;while(j<hp.length-1&&hp[j+1].t<=t)j++;const a=hp[j],b=hp[Math.min(j+1,hp.length-1)];const c=Math.abs(a.t-t)<=Math.abs(b.t-t)?a:b;if(Math.abs(c.t-t)<=8000)A[i]=Math.round(c.hr);}return A;}
+function hrAt(tr,t){const rs=tr.rs;if(!rs.HR)return null;const i=ri(rs,t);return (i>=0&&i<rs.n&&rs.HR[i])?rs.HR[i]:null;}
+function hrEncode(raw){const hp=raw.filter(p=>p.hr);if(hp.length<10)return null;const t0=Math.ceil(hp[0].t/5000)*5;const out=[];let j=0;
+  for(let t=t0*1000;t<=hp[hp.length-1].t;t+=5000){while(j<hp.length-1&&hp[j+1].t<=t)j++;const c=hp[j];out.push(Math.abs(c.t-t)<=8000?Math.round(c.hr):'');}return t0+':'+out.join(',');}
+function hrDecode(str){if(!str)return [];const [a,b]=String(str).split(':');const t0=+a*1000;return (b||'').split(',').map((v,i)=>v===''?null:{t:t0+i*5000,hr:+v}).filter(Boolean);}
 const ri=(rs,t)=>Math.round((t-rs.t0)/1000);
 function posAt(tr,t){const rs=tr.rs,f=(t-rs.t0)/1000,i=Math.floor(f);if(i<0||i>=rs.n-1||!rs.OK[i]||!rs.OK[i+1])return null;const u=f-i;
   return {x:rs.X[i]+(rs.X[i+1]-rs.X[i])*u,y:rs.Y[i]+(rs.Y[i+1]-rs.Y[i])*u,v:rs.V[i]+(rs.V[i+1]-rs.V[i])*u,hdg:rs.H[u<.5?i:i+1]};}
@@ -700,10 +789,10 @@ function parseFIT(buf,fname){const dv=new DataView(buf),hs=dv.getUint8(0);if(buf
       defs[lt]={gm,le,fl,size};continue;}
     else lt=h&15;
     const d=defs[lt];if(!d)throw new Error('corrupt FIT file');
-    if(d.gm===20){let lat=null,lon=null;for(const f of d.fl){const o=i+f.o;
+    if(d.gm===20){let lat=null,lon=null,hr=null;for(const f of d.fl){const o=i+f.o;if(f.n===3&&f.s===1){const v=dv.getUint8(o);if(v!==0xFF&&v>25)hr=v;}
         if(f.n===253&&f.s===4){ts=dv.getUint32(o,d.le);}else if(f.n===0&&f.s===4){const v=dv.getInt32(o,d.le);if(v!==0x7FFFFFFF)lat=v*180/2147483648;}else if(f.n===1&&f.s===4){const v=dv.getInt32(o,d.le);if(v!==0x7FFFFFFF)lon=v*180/2147483648;}}
       if(ts!=null)lastTs=ts;
-      if(ts!=null&&lat!=null&&lon!=null&&Math.abs(lat)<=90&&Math.abs(lon)<=180){const t=(ts+FIT0)*1000;if(t-last>=200){out.push({lat,lon,t});last=t;}}}
+      if(ts!=null&&lat!=null&&lon!=null&&Math.abs(lat)<=90&&Math.abs(lon)<=180){const t=(ts+FIT0)*1000;if(t-last>=200){out.push(hr?{lat,lon,t,hr}:{lat,lon,t});last=t;}}}
     else{for(const f of d.fl)if(f.n===253&&f.s===4){lastTs=dv.getUint32(i+f.o,d.le);}}
     i+=d.size;}
   if(out.length<10)throw new Error('no GPS positions in this FIT file');return {name:fname.replace(/\.fit$/i,''),pts:out};}
@@ -738,7 +827,7 @@ function parseCSV(text,fname){const lines=text.replace(/^﻿/,'').split(/\r?\n/)
   const H=split(lines[hi]).map(h=>h.toLowerCase());const col=re=>H.findIndex(h=>re.test(h));
   const cLat=col(/^(lat|latitude)\b|lat/),cLon=col(/^(lon|lng|long|longitude)\b|lon|lng/);
   let cT=col(/timestamp|datetime|date.?time|utc|^time$|^t$|gps.?time|^time/),cD=col(/^date$|^data$/),cH=col(/^time$|^ora$|^hour/);
-  if(cT<0&&cD<0)cT=col(/time|date/);
+  if(cT<0&&cD<0)cT=col(/time|date/);const cHr=col(/^(hr|heart|heart.?rate|heartrate|bpm|fc|hr.?bpm)$/);
   const num=x=>+String(x).replace(',','.');
   const toMs=(v,v2)=>{if(v2!=null&&v2!=='')v=v+' '+v2;v=String(v).trim();if(/^\d{9,}(\.\d+)?$/.test(v)){const n=+v;return n>1e12?n:n*1000;}
     let m=v.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})[ T](\d{1,2}):(\d{2}):(\d{2})(?:[.,](\d+))?/);
@@ -749,7 +838,7 @@ function parseCSV(text,fname){const lines=text.replace(/^﻿/,'').split(/\r?\n/)
   const out=[];let last=-1e15;
   for(let i=hi+1;i<lines.length;i++){const r=split(lines[i]);const lat=num(r[cLat]),lon=num(r[cLon]);if(!isFinite(lat)||!isFinite(lon)||(!lat&&!lon)||Math.abs(lat)>90||Math.abs(lon)>180)continue;
     const t=cT>=0?toMs(r[cT],cT===cD?null:(cH>=0&&cH!==cT?r[cH]:null)):toMs(r[cD],cH>=0?r[cH]:null);if(!isFinite(t))continue;
-    if(t-last>=200){out.push({lat,lon,t});last=t;}}
+    if(t-last>=200){const q={lat,lon,t};if(cHr>=0){const h=num(r[cHr]);if(h>25&&h<250)q.hr=h;}out.push(q);last=t;}}
   if(out.length<10)throw new Error('no readable time + position rows in this CSV');
   out.sort((a,b)=>a.t-b.t);return {name:fname.replace(/\.(csv|txt)$/i,''),pts:out};}
 function parseFile(text,fname){
@@ -758,8 +847,8 @@ function parseFile(text,fname){
   const all=(el,tag)=>Array.from(el.getElementsByTagNameNS('*',tag));
   const name=((all(doc,'name')[0]||{}).textContent||'').trim();
   const out=[];const gpx=all(doc,'trkpt');
-  if(gpx.length){gpx.forEach(p=>{const tm=all(p,'time')[0];out.push({lat:+p.getAttribute('lat'),lon:+p.getAttribute('lon'),t:tm?Date.parse(tm.textContent.trim()):NaN});});}
-  else{all(doc,'Trackpoint').forEach(p=>{const la=all(p,'LatitudeDegrees')[0],lo=all(p,'LongitudeDegrees')[0],tm=all(p,'Time')[0];if(la&&lo)out.push({lat:+la.textContent,lon:+lo.textContent,t:tm?Date.parse(tm.textContent.trim()):NaN});});}
+  if(gpx.length){gpx.forEach(p=>{const tm=all(p,'time')[0];const hrE=all(p,'hr')[0];const q={lat:+p.getAttribute('lat'),lon:+p.getAttribute('lon'),t:tm?Date.parse(tm.textContent.trim()):NaN};if(hrE&&+hrE.textContent>25)q.hr=+hrE.textContent;out.push(q);});}
+  else{all(doc,'Trackpoint').forEach(p=>{const la=all(p,'LatitudeDegrees')[0],lo=all(p,'LongitudeDegrees')[0],tm=all(p,'Time')[0];const hb=all(p,'HeartRateBpm')[0],hv=hb&&all(hb,'Value')[0];if(la&&lo){const q={lat:+la.textContent,lon:+lo.textContent,t:tm?Date.parse(tm.textContent.trim()):NaN};if(hv&&+hv.textContent>25)q.hr=+hv.textContent;out.push(q);}});}
   if(!out.length)throw new Error('no track points found (GPX or TCX needed)');
   if(out.every(p=>!isFinite(p.t)))throw new Error('the track has no timestamps, it cannot be synced');
   const base=fname.replace(/\.(gpx|tcx|xml)$/i,'');
@@ -1989,8 +2078,8 @@ $('shDel').onclick=async()=>{if(!sheets[day])return;delete sheets[day];store.set
 
 /* ================= panels ================= */
 let panel='ovw';
-function showPanel(p){if(p==='ath'&&!$('p-ath'))p='man';panel=p;$('ptabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));['ath','ovw','man','legs','wind','spd','pol','start','log','setup'].forEach(k=>{const el=$('p-'+k);if(el)el.hidden=k!==p;});try{store.set('panel',p);}catch(e){}if(p==='ath'){renderList();renderLive();return;}renderPanel();if(wsOn)requestAnimationFrame(()=>{resize();draw();});}
-function renderPanel(){if(panel==='ath')return;({ovw:renderOverview,man:renderMan,legs:renderLegs,wind:renderWind,spd:renderSpd,pol:renderPol,start:renderStart,log:renderLogAll,setup:renderSetup})[panel]();}
+function showPanel(p){if(p==='ath'&&!$('p-ath'))p='man';panel=p;document.body.classList.toggle('plyWide',p==='play');$('ptabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));['ath','ovw','play','man','legs','wind','spd','pol','start','log','setup'].forEach(k=>{const el=$('p-'+k);if(el)el.hidden=k!==p;});try{store.set('panel',p);}catch(e){}if(p==='ath'){renderList();renderLive();return;}renderPanel();if(wsOn)requestAnimationFrame(()=>{resize();draw();});}
+function renderPanel(){if(panel==='ath')return;({ovw:renderOverview,play:renderPlayer,man:renderMan,legs:renderLegs,wind:renderWind,spd:renderSpd,pol:renderPol,start:renderStart,log:renderLogAll,setup:renderSetup})[panel]();}
 $('aiFab').onclick=()=>{showPanel('legs');setTimeout(()=>{const c=$('askCard');if(c){c.scrollIntoView({behavior:'smooth',block:'center'});$('askQ').focus();}},120);};
 $('ptabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.p)showPanel(b.dataset.p);});
 /* ---- laptop workspace: side navigation, map and replay always in view, the chosen panel beside them ---- */
@@ -2041,7 +2130,7 @@ function renderHud(){const H=$('hud'),ft=follow&&visTracks().find(x=>x.id===foll
   const gr=g.createLinearGradient(0,0,0,c.height);gr.addColorStop(0,ft.color+'66');gr.addColorStop(1,ft.color+'00');
   g.beginPath();let on=false,first=0;vals.forEach((v,i)=>{if(v==null)return;if(!on){g.moveTo(X(i),Y(v));on=true;first=i;}else g.lineTo(X(i),Y(v));});
   if(on){g.strokeStyle=ft.color;g.lineWidth=2*d;g.stroke();g.lineTo(X(60),c.height);g.lineTo(X(first),c.height);g.closePath();g.fillStyle=gr;g.fill();}}
-function tickRender(){renderClock();renderLive();draw();drawSpeed();renderHud();if(panel==="wind")drawWfChart();}
+function tickRender(){renderClock();renderLive();draw();drawSpeed();renderHud();if(panel==="wind")drawWfChart();if(panel==="play")plyFromMap();}
 
 /* ================= controls ================= */
 $('scrub').addEventListener('input',e=>{rel=+e.target.value;tickRender();});
@@ -2106,9 +2195,9 @@ $('mScrub').addEventListener('input',e=>{rel=+e.target.value;tickRender();});
 document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select'))return;if(e.key===' '){e.preventDefault();$('play').click();}else if(e.key==='ArrowRight'){rel+=e.shiftKey?10:1;clampRel();tickRender();}else if(e.key==='ArrowLeft'){rel-=e.shiftKey?10:1;clampRel();tickRender();}else if(e.key==='['){$('rgA').click();}else if(e.key===']'){$('rgB').click();}});
 
 /* ================= files ================= */
-function saveTracks(){const data=tracks.filter(t=>!t.id.startsWith('pub-')).map(t=>({id:t.id,name:t.name,color:t.color,day:t.day,p:t.raw.map(p=>[Math.round(p.lat*1e6),Math.round(p.lon*1e6),p.t])}));
+function saveTracks(){const data=tracks.filter(t=>!t.id.startsWith('pub-')).map(t=>({id:t.id,name:t.name,color:t.color,day:t.day,p:t.raw.map(p=>p.hr?[Math.round(p.lat*1e6),Math.round(p.lon*1e6),p.t,p.hr]:[Math.round(p.lat*1e6),Math.round(p.lon*1e6),p.t])}));
   if(!store.set('tracks',data))$('loadMsg').textContent='Tracks loaded, but this browser can’t remember them: you will need to load them again next time.';}
-function restoreTracks(){setTimeout(dedupe,0);store.get('tracks',[]).forEach(d=>{const tr=addTrack(names[d.id]||d.name,d.p.map(a=>({lat:a[0]/1e6,lon:a[1]/1e6,t:a[2]})),{id:d.id,color:d.color,day:d.day});if(tr)tracks.push(tr);});}
+function restoreTracks(){setTimeout(dedupe,0);store.get('tracks',[]).forEach(d=>{const tr=addTrack(names[d.id]||d.name,d.p.map(a=>a[3]?{lat:a[0]/1e6,lon:a[1]/1e6,t:a[2],hr:a[3]}:{lat:a[0]/1e6,lon:a[1]/1e6,t:a[2]}),{id:d.id,color:d.color,day:d.day});if(tr)tracks.push(tr);});}
 /* ---- shared tracks: compact delta encoding stored in the page database ---- */
 function encodeTrack(raw){let step=1000,pts;
   for(;;){pts=[];let last=-1e15;raw.forEach(p=>{if(p.t-last>=step){pts.push(p);last=p.t;}});
@@ -2122,12 +2211,12 @@ function onTracksSnap(snap){if(window.IQ&&IQ.isStaff()){clearTimeout(window.__aa
   snap.docs.forEach(d=>{const v=d.data();if(!v||typeof v.enc!=='string')return;const id='db-'+d.id;ids.add(id);const ver=v.created+'|'+v.n;
     const ex=tracks.find(t=>t.id===id);
     if(ex&&sharedSeen.get(id)===ver){if(v.name&&ex.name!==v.name){ex.name=String(v.name).slice(0,60);ch=true;}if((v.athlete||null)!==ex.athlete){ex.athlete=v.athlete||null;ch=true;}return;}
-    try{const tr=addTrack(String(v.name||'Rider').slice(0,60),decodeTrack(v.enc),{id,day:v.day,owner:v.owner||null,athlete:v.athlete||null,shared:true});if(!tr)return;
+    try{const tr=addTrack(String(v.name||'Rider').slice(0,60),decodeTrack(v.enc),{id,day:v.day,owner:v.owner||null,athlete:v.athlete||null,shared:true,hrPts:hrDecode(v.hr)});if(!tr)return;
       if(ex){tr.visible=ex.visible;tracks=tracks.map(t=>t===ex?tr:t);}else tracks.push(tr);sharedSeen.set(id,ver);ch=true;}catch(e){}});
   const before=tracks.length;tracks=tracks.filter(t=>!t.id.startsWith('db-')||ids.has(t.id));if(tracks.length!==before)ch=true;
   if(ch){dedupe();cache.clear();if(!allDays().includes(day))day=allDays()[allDays().length-1];allRender();refit();draw();}}
 async function shareTrack(tr){const {enc,n}=encodeTrack(tr.raw);
-  await dbRef.collection('tracks').doc().set({name:tr.name,day:tr.day,tStart:tr.tStart,tEnd:tr.tEnd,n,enc,owner:myId||null,athlete:tr.athlete||null,created:Date.now()});}
+  const hr=hrEncode(tr.raw);await dbRef.collection('tracks').doc().set({name:tr.name,day:tr.day,tStart:tr.tStart,tEnd:tr.tEnd,n,enc,...(hr?{hr}:{}),owner:myId||null,athlete:tr.athlete||null,created:Date.now()});}
 async function shareRename(tr,v){try{await dbRef.collection('tracks').doc(tr.id.slice(3)).update({name:v});}catch(e){$('loadMsg').textContent='Name not saved.';}}
 async function shareDelete(tr){try{await dbRef.collection('tracks').doc(tr.id.slice(3)).delete();}catch(e){$('loadMsg').textContent='Track not deleted.';}}
 let daysDoc=null;
@@ -2170,6 +2259,139 @@ rel=race?-30:0;lastFit=race?'start':'all';
   if(!IQ.isStaff()&&!location.hash){autoR1=true;let tries=0;const go=()=>{const days=allDays();
       if(days.length&&tries>=3){if(pageView==='home'&&!location.hash)openDay(days[days.length-1]);setTimeout(()=>autoR1=false,8000);return;}if(++tries<40)setTimeout(go,300);};go();}
 })();
+/* ================= video player: camera video synced with the GPS track ================= */
+/* Start time of the video: Apple creationdate (has the time zone), else mvhd creation time (UTC on phones,
+   camera local time on GoPro-style cameras), else file date minus duration. Then an hour shift is tried if
+   the clock looks off by a time zone, and the user can fine-tune; the offset is kept per file on this device. */
+async function videoMeta(f){const out={dur:null,cands:[]};
+  const rd=async(a,b)=>new DataView(await f.slice(a,b).arrayBuffer());
+  let pos=0,moov=null;for(let k=0;k<64&&pos+8<=f.size;k++){const h=await rd(pos,pos+16);let sz=h.getUint32(0);const ty=String.fromCharCode(h.getUint8(4),h.getUint8(5),h.getUint8(6),h.getUint8(7));
+    if(sz===1)sz=Number(h.getBigUint64(8));else if(sz===0)sz=f.size-pos;if(sz<8)break;
+    if(ty==='moov'){if(sz<64e6)moov=await rd(pos,pos+sz);break;}pos+=sz;}
+  if(moov){const dv=moov,T=o=>String.fromCharCode(dv.getUint8(o+4),dv.getUint8(o+5),dv.getUint8(o+6),dv.getUint8(o+7));
+    let keys=[];const C=new Set(['moov','trak','mdia','udta','meta','ilst','minf']);
+    const walk=(a,b,inIlst)=>{let o=a;while(o+8<=b){let sz=dv.getUint32(o);const ty=T(o);if(sz<8||o+sz>b)break;
+        if(ty==='mvhd'){const v=dv.getUint8(o+8);let cr,ts,du;if(v===1){cr=Number(dv.getBigUint64(o+12));ts=dv.getUint32(o+28);du=Number(dv.getBigUint64(o+32));}else{cr=dv.getUint32(o+12);ts=dv.getUint32(o+20);du=dv.getUint32(o+24);}
+          if(ts)out.dur=du/ts*1000;if(cr>2082844800+946684800)out.cands.push({t:(cr-2082844800)*1000,src:'mvhd'});}
+        else if(ty==='keys'){keys=[];let q=o+16;const n=dv.getUint32(o+12);for(let i=0;i<n&&q+8<=o+sz;i++){const ks=dv.getUint32(q);keys.push(new TextDecoder().decode(new Uint8Array(dv.buffer,dv.byteOffset+q+8,Math.max(0,ks-8))));q+=ks;}}
+        else if(inIlst){const idx=dv.getUint32(o+4);const name=keys[idx-1]||ty;let q=o+8;while(q+16<=o+sz){const ds=dv.getUint32(q);if(T(q)==='data'){const str=new TextDecoder().decode(new Uint8Array(dv.buffer,dv.byteOffset+q+16,Math.max(0,ds-16)));
+              if(/creationdate/i.test(name)||name==='\u00a9day'){const t=parseVidDate(str);if(t)out.cands.unshift({t,src:'apple'});}}q+=Math.max(ds,8);}}
+        else if(ty==='\u00a9day'&&!inIlst){const str=new TextDecoder().decode(new Uint8Array(dv.buffer,dv.byteOffset+o+12,Math.max(0,sz-12)));const t=parseVidDate(str);if(t)out.cands.unshift({t,src:'apple'});}
+        else if(C.has(ty)){let s0=o+8;if(ty==='meta'&&dv.getUint32(o+8)===0)s0+=4;walk(s0,o+sz,ty==='ilst');}
+        o+=sz;}};
+    try{walk(0,dv.byteLength,false);}catch(e){}}
+  if(out.dur&&f.lastModified)out.cands.push({t:f.lastModified-out.dur,src:'file'});
+  return out;}
+function parseVidDate(str){const m=String(str).trim().match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?\s*(Z|[+-]\d{2}:?\d{2})?/);if(!m)return null;
+  const z=m[7]?(m[7]==='Z'?'Z':m[7].replace(/^([+-]\d{2})(\d{2})$/,'$1:$2')):'Z';const t=Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}${z}`);return isFinite(t)?t:null;}
+let plyMapT=0,plyVids=store.get('videos',{}),plyCur=null,plyUrl={},plyAthId='',plyDrive=false,plyLastMap=0;
+const plyKey=f=>f.name+'|'+f.size;
+const plyOverlap=(a,b,tr)=>Math.max(0,Math.min(b,tr.tEnd)-Math.max(a,tr.tStart));
+function plyBest(v0,dur){const pool=tracks;let best={cov:0,shift:0,tr:null};
+  for(const sh of [0,...Array.from({length:24},(_,i)=>(i<12?-(i+1):(i-11))*3600000)]){for(const tr of pool){const c=plyOverlap(v0+sh,v0+sh+dur,tr);if(c>best.cov*1.2||(!best.tr&&c>0))best={cov:c,shift:sh,tr};}if(best.cov>=dur*.5&&sh===0)break;}
+  return best;}
+async function plyAdd(files){let lastK=null;
+  for(const f of files){if(!/^video\//.test(f.type)&&!/\.(mp4|mov|m4v)$/i.test(f.name))continue;const k=plyKey(f);plyUrl[k]=URL.createObjectURL(f);
+    if(!plyVids[k]){let m={dur:null,cands:[]};try{m=await videoMeta(f);}catch(e){}
+      if(!m.dur){m.dur=await new Promise(r=>{const v=document.createElement('video');v.preload='metadata';v.onloadedmetadata=()=>r(v.duration*1000);v.onerror=()=>r(60000);v.src=plyUrl[k];});}
+      let pick=null,note='';for(const c of m.cands){const b=plyBest(c.t,m.dur);if(b.tr&&(!pick||b.cov>pick.b.cov)){pick={c,b};}}
+      if(!pick&&m.cands.length)pick={c:m.cands[0],b:{shift:0,tr:null}};
+      const cam=pick?pick.c.t:Date.now();const sh=pick?pick.b.shift:0;
+      if(sh)note='camera clock was '+Math.abs(sh/3600000)+' h '+(sh>0?'behind':'ahead')+' (time zone): corrected';
+      plyVids[k]={k,name:f.name,size:f.size,dur:m.dur,cam,src:pick?pick.c.src:'none',offset:sh,note,ath:pick&&pick.b.tr?pick.b.tr.id:'',athName:pick&&pick.b.tr?pick.b.tr.name:'',added:Date.now()};}
+    lastK=k;}
+  store.set('videos',plyVids);if(lastK){plyOpen(lastK);}}
+function plyStart(v){return v.cam+v.offset;}
+function plyOpen(k){plyCur=k;const v=plyVids[k];renderPlayer();if(!v)return;
+  const t=plyStart(v)+v.dur/2,d=dayOfMs(plyStart(v));
+  if(v.ath){const tr=tracks.find(x=>x.id===v.ath);if(tr&&tr.day!==day&&typeof openDay==='function'){openDay(tr.day);setTimeout(()=>{showPanel('play');},300);}}
+  plySetAth(v.ath||'');}
+function plyV(){return plyCur?plyVids[plyCur]:null;}
+function plyTrack(){return plyAthId?tracks.find(x=>x.id===plyAthId):null;}
+function plySetAth(id){plyAthId=id;const v=plyV();if(v){v.ath=id;const tr=plyTrack();v.athName=tr?tr.name:'';store.set('videos',plyVids);}
+  if(id&&[...$('follow').options].some(o=>o.value===id)){$('follow').value=id;$('follow').dispatchEvent(new Event('change'));}
+  plyPaint();drawPlyChart();}
+function renderPlayer(){const L=$('plyList');const vs=Object.values(plyVids).sort((a,b)=>plyStart(a)-plyStart(b));
+  const here=vs.filter(v=>{const tr=v.ath&&tracks.find(x=>x.id===v.ath);return !day||(tr?tr.day===day:dayOfMs(plyStart(v))===day);});
+  const list=here.length?here:vs;
+  if(plyCur&&!list.some(v=>v.k===plyCur))plyCur=null;if(!plyCur&&list.length)plyCur=list[list.length-1].k;
+  L.innerHTML=list.length?list.map(v=>`<option value="${esc(v.k)}">${esc(fmtHM(plyStart(v)))} · ${esc(v.name)}${plyUrl[v.k]?'':' (pick the file again)'}</option>`).join(''):'<option value="">No videos yet</option>';L.value=plyCur||'';
+  const A=$('plyAth'),ts=dayTracks();A.innerHTML='<option value="">— none —</option>'+ts.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
+  const v=plyV();if(v&&!plyAthId&&v.ath)plyAthId=v.ath;if(plyAthId&&!ts.some(t=>t.id===plyAthId)&&ts.length){const b=v?ts.map(t=>[t,plyOverlap(plyStart(v),plyStart(v)+v.dur,t)]).sort((a,b)=>b[1]-a[1])[0]:null;plyAthId=b&&b[1]>0?b[0].id:'';}A.value=plyAthId;
+  $('plyEmpty').hidden=!!(v&&plyUrl[v.k]);$('plyBox').hidden=!(v&&plyUrl[v.k]);
+  if(v&&!plyUrl[v.k]){$('plyEmpty').innerHTML='<b>'+esc(v.name)+'</b><div class="note">Saved sync: starts '+esc(fmtHMS(plyStart(v)))+(v.athName?' · '+esc(v.athName):'')+'. Videos stay on the device they were added on: press <b>＋ Add video</b> and pick the same file to play it with the data.</div>';}
+  else if(!v)$('plyEmpty').innerHTML=$('plyEmpty').dataset.html||$('plyEmpty').innerHTML;
+  if(v&&plyUrl[v.k]){const vid=$('plyVid');if(vid.dataset.k!==v.k){vid.dataset.k=v.k;vid.src=plyUrl[v.k];vid.playbackRate=+$('plyRate').value;}plySum();plyPaint();requestAnimationFrame(drawPlyChart);}}
+const fmtHMS=ms=>new Intl.DateTimeFormat(LOC,{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(ms);
+function plySum(){const v=plyV();if(!v)return;const a=plyStart(v),tr=plyTrack();const cov=tr?plyOverlap(a,a+v.dur,tr)/v.dur:0;
+  const src={apple:'camera clock',mvhd:'camera clock',file:'file date',none:'no clock found'}[v.src]||'';
+  $('plySyncSum').textContent=fmtHMS(a)+' → '+fmtHMS(a+v.dur)+' · '+src+(v.offset&&!v.note?' '+(v.offset>0?'+':'−')+fmtOff(Math.abs(v.offset)):'')+(v.note?' · '+v.note:'')+(tr?' · '+Math.round(cov*100)+'% inside '+tr.name+'’s track':'');}
+const fmtOff=ms=>ms>=3600000?(ms/3600000).toFixed(ms%3600000?2:0)+' h':ms>=60000?Math.floor(ms/60000)+' min '+Math.round(ms%60000/1000)+' s':(ms/1000).toFixed(ms%1000?1:0)+' s';
+function plyT(){const v=plyV();return v?plyStart(v)+$('plyVid').currentTime*1000:null;}
+function plyPaint(){const v=plyV();if(!v||!plyUrl[v.k])return;const t=plyT(),tr=plyTrack();
+  $('plyClock').textContent=fmtHMS(t);$('plyPos').textContent=fmtClockS($('plyVid').currentTime)+' / '+fmtClockS(v.dur/1000);
+  $('plyName').textContent=tr?tr.name:'No athlete selected';$('plyDot').style.background=tr?tr.color:'#888';
+  const st=tr&&steady(tr,t),h=tr&&posAt(tr,t);$('plyOff').hidden=!tr||!!(st&&h);
+  const set=(id,x)=>{$(id).textContent=x;};
+  if(!st||!h){['plySpd','plyVmg','plyTwa','plyCog'].forEach(k=>set(k,'—'));$('plyFoil').textContent='';}
+  else{const kn=st.v*KN,w=windAt(t),sw=wrap(st.hdg-w),a=Math.abs(sw),vmg=kn*Math.cos(rad(a));
+    set('plySpd',kn.toFixed(1));set('plyVmg',(vmg>=0?'↑ ':'↓ ')+Math.abs(vmg).toFixed(1));set('plyTwa',Math.round(a)+'° '+(sw>0?'P':'S'));set('plyCog',Math.round(st.hdg)+'°');
+    const fo=$('plyFoil'),on=kn>=foilThr;fo.textContent=on?'FOILING':'OFF FOIL';fo.style.background=on?'rgba(40,200,140,.3)':'rgba(255,160,60,.3)';fo.style.color=on?'#5EF0B4':'#FFC27A';}
+  const hr=tr&&hrAt(tr,t);$('plyHrT').style.display=tr&&tr.rs.HR?'':'none';set('plyHr',hr?String(hr):'—');
+  drawPlyMini(t,tr);}
+const fmtClockS=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
+function drawPlyMini(t,tr){const c=$('plyMini'),d=devicePixelRatio||1;c.width=Math.round(c.clientWidth*d);c.height=Math.round(c.clientHeight*d);const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);if(!tr)return;
+  const h=posAt(tr,t);const P=[];for(let k=-120;k<=20;k+=2){const q=posAt(tr,t+k*1000);if(q)P.push([k,q]);}if(!P.length&&!h)return;
+  const cx=h?h.x:P[P.length-1][1].x,cy=h?h.y:P[P.length-1][1].y;let R=60;P.forEach(([k,q])=>{R=Math.max(R,Math.hypot(q.x-cx,q.y-cy)*1.15);});
+  const w=windAt(t)||0,S=c.width/2/R,rot=-rad(w);const tx=(x,y)=>{const dx=x-cx,dy=y-cy;const rx=dx*Math.cos(rot)-dy*Math.sin(rot),ry=dx*Math.sin(rot)+dy*Math.cos(rot);return [c.width/2+rx*S,c.height/2-ry*S];};
+  g.lineWidth=2*d;g.lineCap='round';for(let i=1;i<P.length;i++){const a=tx(P[i-1][1].x,P[i-1][1].y),b=tx(P[i][1].x,P[i][1].y);g.globalAlpha=P[i][0]>0?.25:.35+.65*(1+P[i][0]/120);g.strokeStyle=tr.color;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();}
+  g.globalAlpha=1;visTracks().forEach(o=>{if(o.id===tr.id)return;const q=posAt(o,t);if(!q)return;const p=tx(q.x,q.y);if(p[0]<0||p[1]<0||p[0]>c.width||p[1]>c.height)return;g.fillStyle=o.color;g.beginPath();g.arc(p[0],p[1],3*d,0,7);g.fill();});
+  if(h){const p=tx(h.x,h.y);g.fillStyle='#fff';g.beginPath();g.arc(p[0],p[1],5*d,0,7);g.fill();g.fillStyle=tr.color;g.beginPath();g.arc(p[0],p[1],3.5*d,0,7);g.fill();}
+  g.fillStyle='rgba(255,255,255,.75)';g.font=`${9*d}px system-ui`;g.textAlign='center';g.fillText('WIND ↓',c.width/2,11*d);g.textAlign='right';g.fillText(Math.round(R*2)+' m',c.width-5*d,c.height-5*d);}
+function drawPlyChart(){const c=$('plyChart'),v=plyV();if(!c||!v||$('plyBox').hidden)return;const d=devicePixelRatio||1;c.width=Math.round(c.clientWidth*d);c.height=Math.round(c.clientHeight*d);const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);
+  const a=plyStart(v),b=a+v.dur,tr=plyTrack(),pad=8*d,W=c.width,H=c.height;const X=t=>pad+(t-a)/(b-a)*(W-2*pad);
+  const sp=[],hr=[];if(tr){const step=Math.max(1000,Math.round(v.dur/600/1000)*1000);for(let t=a;t<=b;t+=step){const s2=steady(tr,t);sp.push([t,s2?s2.v*KN:null]);const h=hrAt(tr,t);hr.push([t,h]);}}
+  const mx=Math.max(foilThr+6,...sp.map(p=>p[1]||0));const Y=v2=>H-pad-(v2/mx)*(H-2*pad-10*d);
+  g.strokeStyle=css('--line');g.lineWidth=1;g.beginPath();g.moveTo(pad,Y(foilThr));g.lineTo(W-pad,Y(foilThr));g.setLineDash([4*d,4*d]);g.stroke();g.setLineDash([]);
+  const line=(arr,Yf,col,lw)=>{g.strokeStyle=col;g.lineWidth=lw*d;g.beginPath();let on=false;arr.forEach(([t,val])=>{if(val==null){on=false;return;}const x=X(t),y=Yf(val);if(!on){g.moveTo(x,y);on=true;}else g.lineTo(x,y);});g.stroke();};
+  if(tr)line(sp,Y,tr.color,2);
+  const hv=hr.map(p=>p[1]).filter(Boolean);if(hv.length){const lo=Math.min(...hv)-5,hi=Math.max(...hv)+5;line(hr,val=>H-pad-(val-lo)/(hi-lo)*(H-2*pad-10*d),'#FF6B7A',1.5);}
+  g.fillStyle=css('--muted');g.font=`${10*d}px system-ui`;g.textAlign='left';g.fillText(fmtHM(a),pad,11*d);g.textAlign='right';g.fillText(fmtHM(b),W-pad,11*d);
+  g.textAlign='left';g.fillText('max '+mx.toFixed(0)+' kn',pad+60*d,11*d);
+  const x=X(plyT());g.strokeStyle=css('--text')||'#fff';g.lineWidth=2*d;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();
+  $('plyLegend').innerHTML=tr?`<span style="color:${tr.color}">━</span> speed (kn, dashed line = foiling threshold)`+(hv.length?' · <span style="color:#FF6B7A">━</span> heart rate':' · no heart rate in this track'):'Pick the athlete filmed in this video to see the data.';}
+let plyRaf=0,plyTick=0;
+function plyLoop(){const vid=$('plyVid');plyPaint();const now=performance.now();
+  if(now-plyTick>120){plyTick=now;plyPushMap();drawPlyChart();}
+  if(!vid.paused&&!vid.ended)plyRaf=requestAnimationFrame(plyLoop);else{plyRaf=0;$('plyPlay').textContent='▶';plyPushMap();drawPlyChart();}}
+function plyPushMap(){const t=plyT();if(t==null)return;let w=vw();if(t<w.t0||t>w.t1){if(race){selectRace(null);}w=vw();}if(t<w.t0||t>w.t1)return;
+  rel=(t-win().g)/1000;plyMapT=curT();plyDrive=true;try{tickRender();}finally{plyDrive=false;}}
+function plyFromMap(){if(plyDrive)return;const v=plyV(),vid=$('plyVid');if(!v||!plyUrl[v.k]||$('plyBox').hidden)return;const t=curT(),a=plyStart(v);
+  if(playing&&t>=a&&t<=a+v.dur){playing=false;vid.currentTime=(t-a)/1000;vid.play();return;}
+  if(!vid.paused||vid.seeking)return;if(Math.abs(t-plyMapT)<400)return;plyMapT=t;const now=performance.now();if(now-plyLastMap<150)return;plyLastMap=now;
+  if(t>=a&&t<=a+v.dur&&Math.abs(vid.currentTime-(t-a)/1000)>.3){vid.currentTime=(t-a)/1000;}plyPaint();drawPlyChart();}
+(function initPlayer(){const E=$('plyEmpty');E.dataset.html=E.innerHTML;
+  $('plyFile').onchange=e=>{plyAdd([...e.target.files]);e.target.value='';};
+  $('plyList').onchange=e=>{if(e.target.value)plyOpen(e.target.value);};
+  $('plyAth').onchange=e=>plySetAth(e.target.value);
+  const vid=$('plyVid');
+  $('plyPlay').onclick=()=>{if(vid.paused)vid.play();else vid.pause();};
+  vid.onplay=()=>{$('plyPlay').textContent='❚❚';playing=false;if(!plyRaf)plyRaf=requestAnimationFrame(plyLoop);};
+  vid.onpause=()=>{$('plyPlay').textContent='▶';};vid.onseeked=()=>{plyPaint();plyPushMap();drawPlyChart();};vid.onloadedmetadata=()=>{const v=plyV();if(v&&isFinite(vid.duration)){v.dur=vid.duration*1000;store.set('videos',plyVids);}plyPaint();drawPlyChart();};
+  vid.onclick=()=>{if(vid.paused)vid.play();else vid.pause();};vid.ontimeupdate=()=>{if(vid.paused){plyPaint();drawPlyChart();}};
+  document.querySelectorAll('#p-play [data-j]').forEach(b=>b.onclick=()=>{vid.currentTime=Math.max(0,vid.currentTime+ +b.dataset.j);});
+  $('plyRate').onchange=e=>{vid.playbackRate=+e.target.value;};
+  document.querySelectorAll('#p-play [data-o]').forEach(b=>b.onclick=()=>{const v=plyV();if(!v)return;v.offset+= +b.dataset.o;v.note='';store.set('videos',plyVids);plySum();plyPaint();plyPushMap();drawPlyChart();});
+  $('plyMatch').onclick=()=>{const v=plyV();if(!v)return;const t=curT();v.offset=t-vid.currentTime*1000-v.cam;v.note='matched to the map';store.set('videos',plyVids);plySum();plyPaint();drawPlyChart();};
+  $('plyReset').onclick=()=>{const v=plyV();if(!v)return;v.offset=0;v.note='';store.set('videos',plyVids);plySum();plyPaint();plyPushMap();drawPlyChart();};
+  $('plyDel').onclick=()=>{const v=plyV();if(!v)return;delete plyVids[v.k];store.set('videos',plyVids);plyCur=null;vid.removeAttribute('src');vid.dataset.k='';vid.load();renderPlayer();};
+  const st=$('plyStage');$('plyFs').onclick=()=>{if(document.fullscreenElement){document.exitFullscreen();return;}if(st.classList.contains('theater')){st.classList.remove('theater');$('plyFs').textContent='⤢';return;}
+    if(st.requestFullscreen&&!/iPhone|iPod/.test(navigator.userAgent)){st.requestFullscreen().catch(()=>{st.classList.add('theater');$('plyFs').textContent='✕';});}else{st.classList.add('theater');$('plyFs').textContent='✕';}setTimeout(()=>plyPaint(),200);};
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&st.classList.contains('theater')){st.classList.remove('theater');$('plyFs').textContent='⤢';}});
+  const ch=$('plyChart');let drag=false;const seek=e=>{const v=plyV();if(!v)return;const r=ch.getBoundingClientRect(),pad=8;const f=Math.min(1,Math.max(0,(e.clientX-r.left-pad)/(r.width-2*pad)));vid.currentTime=f*v.dur/1000;};
+  ch.addEventListener('pointerdown',e=>{drag=true;ch.setPointerCapture(e.pointerId);seek(e);});ch.addEventListener('pointermove',e=>{if(drag)seek(e);});ch.addEventListener('pointerup',()=>drag=false);
+  addEventListener('resize',()=>{if(panel==='play'){plyPaint();drawPlyChart();}});})();
+
 })();
 
 // iOS greys out .gpx/.fit in Files when an accept list is set: drop it there
