@@ -374,6 +374,34 @@ body.ws.plyWide #ws{grid-template-columns:172px minmax(340px,.8fr) minmax(0,1.5f
 .plyTiles{max-width:calc(100% - clamp(90px,22cqw,200px))}
 .plyTop{font-size:clamp(11px,1.8cqw,14px)}
 body.plyWide #hud{display:none!important}
+
+/* player: several athletes */
+.plyAths{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.plyChips{display:flex;gap:6px;flex-wrap:wrap}
+.plyChip{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid var(--line)!important;background:transparent!important;color:var(--text)!important;font-size:13px;cursor:pointer}
+.plyChip i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.plyChip.on{background:color-mix(in srgb,var(--c) 26%,transparent)!important;border-color:var(--c)!important;font-weight:600}
+.plyChip b{font-size:10px;opacity:.75;font-weight:700}
+.plyClockPill{position:absolute;top:10px;left:50%;transform:translateX(-50%);padding:5px 12px;border-radius:10px;background:rgba(8,12,20,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;font-variant-numeric:tabular-nums;font-size:clamp(11px,1.9cqw,15px);font-weight:600;z-index:2}
+.plyCard{position:absolute;display:flex;flex-direction:column;gap:clamp(2px,.6cqw,6px);padding:clamp(5px,1.1cqw,10px) clamp(7px,1.5cqw,13px);border-radius:12px;background:rgba(8,12,20,.58);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#fff;border-left:3px solid var(--c);min-width:clamp(92px,21cqw,210px);line-height:1.1}
+.plyCard.s0{left:10px;bottom:10px}.plyCard.s1{right:10px;bottom:10px}.plyCard.s2{left:10px;top:10px}.plyCard.s3{right:10px;top:10px}
+.plyCard .nm{display:flex;align-items:center;gap:6px;font-size:clamp(10px,1.7cqw,14px);font-weight:650;white-space:nowrap}
+.plyCard .nm em{font-style:normal;font-size:clamp(7px,1.15cqw,10px);font-weight:700;letter-spacing:.05em;padding:1px 5px;border-radius:5px}
+.plyCard .sp{display:flex;align-items:baseline;gap:5px}
+.plyCard .sp b{font-size:clamp(18px,4.6cqw,40px);font-weight:700;font-variant-numeric:tabular-nums}
+.plyCard .sp i{font-style:normal;font-size:clamp(8px,1.2cqw,11px);opacity:.65}
+.plyCard .sp u{text-decoration:none;font-size:clamp(9px,1.5cqw,13px);font-weight:700;font-variant-numeric:tabular-nums}
+.plyCard .row{display:flex;gap:clamp(6px,1.4cqw,14px);font-variant-numeric:tabular-nums}
+.plyCard .row div{display:flex;flex-direction:column}
+.plyCard .row span{font-size:clamp(6px,1.05cqw,9px);letter-spacing:.06em;text-transform:uppercase;opacity:.65}
+.plyCard .row b{font-size:clamp(11px,2.1cqw,19px);font-weight:650}
+.plyCard .row .hr b{color:#FF6B7A}
+.plyCard.solo{min-width:clamp(120px,28cqw,260px)}.plyCard.solo .sp b{font-size:clamp(24px,6.4cqw,54px)}.plyCard.solo .row b{font-size:clamp(13px,2.8cqw,24px)}
+.plyCard.off{opacity:.55}
+#plyStage .plyMini{right:10px;bottom:10px}
+#plyStage.multi .plyMini{right:auto;left:50%;transform:translateX(-50%);bottom:10px;width:clamp(70px,15cqw,150px);height:clamp(70px,15cqw,150px)}
+#plyStage.multi .plyFs{top:10px;bottom:auto;right:auto;left:50%;transform:translateX(-50%)}
+#plyStage.multi .plyClockPill{top:auto;bottom:calc(14px + clamp(70px,15cqw,150px))}
 </style>
 </head>
 <body>
@@ -501,23 +529,17 @@ body.plyWide #hud{display:none!important}
     <div class="bar">
       <label class="btn primary" id="plyAddL" style="cursor:pointer">＋ Add video<input type="file" id="plyFile" accept="video/*,.mp4,.mov,.m4v" multiple hidden></label>
       <span class="lab">Video</span><select id="plyList"></select>
-      <span class="lab">Athlete</span><select id="plyAth"></select>
+      
     </div>
     <div id="plyEmpty" class="card"><b>Video player</b><div class="note">Add a video filmed during this session (phone, GoPro, Insta360, drone). The app reads the time the video was recorded and plays it together with the athlete's GPS track: speed, VMG, angle to the wind and heart rate (when the watch recorded it) appear on the video, and the map moves with it. The video stays on this device; nothing is uploaded.</div></div>
     <div id="plyBox" hidden>
+      <div class="plyAths"><span class="lab">Athletes</span><div id="plyAth" class="plyChips"></div><span class="note">up to 4 · tap to add or remove</span></div>
       <div class="plyStage" id="plyStage">
         <video id="plyVid" playsinline preload="metadata"></video>
-        <div class="plyTop"><span class="plyDot" id="plyDot"></span><b id="plyName"></b><span id="plyClock"></span></div>
-        <div class="plyTiles" id="plyTiles">
-          <div class="plyT big"><span>Speed</span><b id="plySpd">—</b><i>kn</i></div>
-          <div class="plyT"><span>VMG</span><b id="plyVmg">—</b><i>kn</i></div>
-          <div class="plyT"><span>TWA</span><b id="plyTwa">—</b></div>
-          <div class="plyT"><span>Heading</span><b id="plyCog">—</b></div>
-          <div class="plyT hr" id="plyHrT"><span>Heart rate</span><b id="plyHr">—</b><i>bpm</i></div>
-          <div class="plyFoil" id="plyFoil"></div>
-        </div>
+        <div class="plyClockPill"><span id="plyClock"></span></div>
+        <div id="plyCards"></div>
         <canvas class="plyMini" id="plyMini"></canvas>
-        <div class="plyOff" id="plyOff" hidden>Outside the GPS track</div>
+        
         <button class="plyFs" id="plyFs" title="Full screen">⤢</button>
       </div>
       <div class="plyCtl">
@@ -2284,7 +2306,7 @@ async function videoMeta(f){const out={dur:null,cands:[]};
   return out;}
 function parseVidDate(str){const m=String(str).trim().match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?\s*(Z|[+-]\d{2}:?\d{2})?/);if(!m)return null;
   const z=m[7]?(m[7]==='Z'?'Z':m[7].replace(/^([+-]\d{2})(\d{2})$/,'$1:$2')):'Z';const t=Date.parse(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}${z}`);return isFinite(t)?t:null;}
-let plyMapT=0,plyVids=store.get('videos',{}),plyCur=null,plyUrl={},plyAthId='',plyDrive=false,plyLastMap=0;
+let plyMapT=0,plyVids=store.get('videos',{}),plyCur=null,plyUrl={},plyAths=[],plyDrive=false,plyLastMap=0;
 const plyKey=f=>f.name+'|'+f.size;
 const plyOverlap=(a,b,tr)=>Math.max(0,Math.min(b,tr.tEnd)-Math.max(a,tr.tStart));
 function plyBest(v0,dur){const pool=tracks;let best={cov:0,shift:0,tr:null};
@@ -2298,68 +2320,79 @@ async function plyAdd(files){let lastK=null;
       if(!pick&&m.cands.length)pick={c:m.cands[0],b:{shift:0,tr:null}};
       const cam=pick?pick.c.t:Date.now();const sh=pick?pick.b.shift:0;
       if(sh)note='camera clock was '+Math.abs(sh/3600000)+' h '+(sh>0?'behind':'ahead')+' (time zone): corrected';
-      plyVids[k]={k,name:f.name,size:f.size,dur:m.dur,cam,src:pick?pick.c.src:'none',offset:sh,note,ath:pick&&pick.b.tr?pick.b.tr.id:'',athName:pick&&pick.b.tr?pick.b.tr.name:'',added:Date.now()};}
+      plyVids[k]={k,name:f.name,size:f.size,dur:m.dur,cam,src:pick?pick.c.src:'none',offset:sh,note,aths:pick&&pick.b.tr?[pick.b.tr.id]:[],added:Date.now()};}
     lastK=k;}
   store.set('videos',plyVids);if(lastK){plyOpen(lastK);}}
 function plyStart(v){return v.cam+v.offset;}
-function plyOpen(k){plyCur=k;const v=plyVids[k];renderPlayer();if(!v)return;
-  const t=plyStart(v)+v.dur/2,d=dayOfMs(plyStart(v));
-  if(v.ath){const tr=tracks.find(x=>x.id===v.ath);if(tr&&tr.day!==day&&typeof openDay==='function'){openDay(tr.day);setTimeout(()=>{showPanel('play');},300);}}
-  plySetAth(v.ath||'');}
+function plyOpen(k){plyCur=k;const v=plyVids[k];if(v&&!v.aths)v.aths=v.ath?[v.ath]:[];plyAths=v?v.aths.slice():[];renderPlayer();if(!v)return;
+  const tr=plyAths.length&&tracks.find(x=>x.id===plyAths[0]);if(tr&&tr.day!==day&&typeof openDay==='function'){openDay(tr.day);setTimeout(()=>{showPanel('play');},300);}
+  plySetAths(plyAths);}
 function plyV(){return plyCur?plyVids[plyCur]:null;}
-function plyTrack(){return plyAthId?tracks.find(x=>x.id===plyAthId):null;}
-function plySetAth(id){plyAthId=id;const v=plyV();if(v){v.ath=id;const tr=plyTrack();v.athName=tr?tr.name:'';store.set('videos',plyVids);}
-  if(id&&[...$('follow').options].some(o=>o.value===id)){$('follow').value=id;$('follow').dispatchEvent(new Event('change'));}
-  plyPaint();drawPlyChart();}
+function plyTracks(){return plyAths.map(id=>tracks.find(x=>x.id===id)).filter(Boolean);}
+function plyTrack(){return plyTracks()[0]||null;}
+function plySetAths(ids){plyAths=ids.slice(0,4);const v=plyV();if(v){v.aths=plyAths.slice();delete v.ath;store.set('videos',plyVids);}
+  const id=plyAths[0];if(id&&[...$('follow').options].some(o=>o.value===id)&&$('follow').value!==id){$('follow').value=id;$('follow').dispatchEvent(new Event('change'));}
+  plyChips();plyBuildCards();plySum();plyPaint();drawPlyChart();}
+function plyToggle(id){const i=plyAths.indexOf(id);if(i>=0)plyAths.splice(i,1);else{if(plyAths.length>=4)plyAths.shift();plyAths.push(id);}plySetAths(plyAths);}
+function plyChips(){const ts=dayTracks(),v=plyV();const cov=t=>v?plyOverlap(plyStart(v),plyStart(v)+v.dur,t):1;
+  $('plyAth').innerHTML=ts.map(t=>{const k=plyAths.indexOf(t.id);return `<button class="plyChip${k>=0?' on':''}" data-id="${esc(t.id)}" style="--c:${t.color}${cov(t)>0?'':';opacity:.45'}"><i style="background:${t.color}"></i>${esc(t.name)}${k>=0?' <b>'+(k+1)+'</b>':''}</button>`;}).join('')||'<span class="note">No tracks in this event</span>';}
+function plyBuildCards(){const trs=plyTracks(),st=$('plyStage');st.classList.toggle('multi',trs.length>1);st.classList.toggle('n4',trs.length>=3);
+  $('plyCards').innerHTML=trs.map((tr,i)=>`<div class="plyCard s${i}${trs.length===1?' solo':''}" id="plyC${i}" style="--c:${tr.color}"><div class="nm"><span class="plyDot" style="background:${tr.color}"></span>${esc(tr.name)}<em></em></div><div class="sp"><b>—</b><i>kn</i><u></u></div><div class="row"><div><span>VMG</span><b class="vmg">—</b></div><div><span>TWA</span><b class="twa">—</b></div>${trs.length===1?'<div><span>HDG</span><b class="cog">—</b></div>':''}${tr.rs.HR?'<div class="hr"><span>HR</span><b class="hrv">—</b></div>':''}</div></div>`).join('');}
 function renderPlayer(){const L=$('plyList');const vs=Object.values(plyVids).sort((a,b)=>plyStart(a)-plyStart(b));
   const here=vs.filter(v=>{const tr=v.ath&&tracks.find(x=>x.id===v.ath);return !day||(tr?tr.day===day:dayOfMs(plyStart(v))===day);});
   const list=here.length?here:vs;
   if(plyCur&&!list.some(v=>v.k===plyCur))plyCur=null;if(!plyCur&&list.length)plyCur=list[list.length-1].k;
   L.innerHTML=list.length?list.map(v=>`<option value="${esc(v.k)}">${esc(fmtHM(plyStart(v)))} · ${esc(v.name)}${plyUrl[v.k]?'':' (pick the file again)'}</option>`).join(''):'<option value="">No videos yet</option>';L.value=plyCur||'';
-  const A=$('plyAth'),ts=dayTracks();A.innerHTML='<option value="">— none —</option>'+ts.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
-  const v=plyV();if(v&&!plyAthId&&v.ath)plyAthId=v.ath;if(plyAthId&&!ts.some(t=>t.id===plyAthId)&&ts.length){const b=v?ts.map(t=>[t,plyOverlap(plyStart(v),plyStart(v)+v.dur,t)]).sort((a,b)=>b[1]-a[1])[0]:null;plyAthId=b&&b[1]>0?b[0].id:'';}A.value=plyAthId;
+  const v=plyV();if(v&&!v.aths)v.aths=v.ath?[v.ath]:[];if(v&&!plyAths.length&&v.aths.length)plyAths=v.aths.slice();
+  {const ts=dayTracks();plyAths=plyAths.filter(id=>ts.some(t=>t.id===id));if(v&&!plyAths.length&&ts.length){const bst=ts.map(t=>[t,plyOverlap(plyStart(v),plyStart(v)+v.dur,t)]).sort((a,c)=>c[1]-a[1])[0];if(bst&&bst[1]>0)plyAths=[bst[0].id];}}
   $('plyEmpty').hidden=!!(v&&plyUrl[v.k]);$('plyBox').hidden=!(v&&plyUrl[v.k]);
-  if(v&&!plyUrl[v.k]){$('plyEmpty').innerHTML='<b>'+esc(v.name)+'</b><div class="note">Saved sync: starts '+esc(fmtHMS(plyStart(v)))+(v.athName?' · '+esc(v.athName):'')+'. Videos stay on the device they were added on: press <b>＋ Add video</b> and pick the same file to play it with the data.</div>';}
+  if(v&&!plyUrl[v.k]){$('plyEmpty').innerHTML='<b>'+esc(v.name)+'</b><div class="note">Saved sync: starts '+esc(fmtHMS(plyStart(v)))+'. Videos stay on the device they were added on: press <b>＋ Add video</b> and pick the same file to play it with the data.</div>';}
   else if(!v)$('plyEmpty').innerHTML=$('plyEmpty').dataset.html||$('plyEmpty').innerHTML;
-  if(v&&plyUrl[v.k]){const vid=$('plyVid');if(vid.dataset.k!==v.k){vid.dataset.k=v.k;vid.src=plyUrl[v.k];vid.playbackRate=+$('plyRate').value;}plySum();plyPaint();requestAnimationFrame(drawPlyChart);}}
+  if(v&&plyUrl[v.k]){const vid=$('plyVid');if(vid.dataset.k!==v.k){vid.dataset.k=v.k;vid.src=plyUrl[v.k];vid.playbackRate=+$('plyRate').value;}plyChips();plyBuildCards();plySum();plyPaint();requestAnimationFrame(drawPlyChart);}}
 const fmtHMS=ms=>new Intl.DateTimeFormat(LOC,{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(ms);
 function plySum(){const v=plyV();if(!v)return;const a=plyStart(v),tr=plyTrack();const cov=tr?plyOverlap(a,a+v.dur,tr)/v.dur:0;
   const src={apple:'camera clock',mvhd:'camera clock',file:'file date',none:'no clock found'}[v.src]||'';
   $('plySyncSum').textContent=fmtHMS(a)+' → '+fmtHMS(a+v.dur)+' · '+src+(v.offset&&!v.note?' '+(v.offset>0?'+':'−')+fmtOff(Math.abs(v.offset)):'')+(v.note?' · '+v.note:'')+(tr?' · '+Math.round(cov*100)+'% inside '+tr.name+'’s track':'');}
 const fmtOff=ms=>ms>=3600000?(ms/3600000).toFixed(ms%3600000?2:0)+' h':ms>=60000?Math.floor(ms/60000)+' min '+Math.round(ms%60000/1000)+' s':(ms/1000).toFixed(ms%1000?1:0)+' s';
 function plyT(){const v=plyV();return v?plyStart(v)+$('plyVid').currentTime*1000:null;}
-function plyPaint(){const v=plyV();if(!v||!plyUrl[v.k])return;const t=plyT(),tr=plyTrack();
+function plyPaint(){const v=plyV();if(!v||!plyUrl[v.k])return;const t=plyT(),trs=plyTracks();
   $('plyClock').textContent=fmtHMS(t);$('plyPos').textContent=fmtClockS($('plyVid').currentTime)+' / '+fmtClockS(v.dur/1000);
-  $('plyName').textContent=tr?tr.name:'No athlete selected';$('plyDot').style.background=tr?tr.color:'#888';
-  const st=tr&&steady(tr,t),h=tr&&posAt(tr,t);$('plyOff').hidden=!tr||!!(st&&h);
-  const set=(id,x)=>{$(id).textContent=x;};
-  if(!st||!h){['plySpd','plyVmg','plyTwa','plyCog'].forEach(k=>set(k,'—'));$('plyFoil').textContent='';}
-  else{const kn=st.v*KN,w=windAt(t),sw=wrap(st.hdg-w),a=Math.abs(sw),vmg=kn*Math.cos(rad(a));
-    set('plySpd',kn.toFixed(1));set('plyVmg',(vmg>=0?'↑ ':'↓ ')+Math.abs(vmg).toFixed(1));set('plyTwa',Math.round(a)+'° '+(sw>0?'P':'S'));set('plyCog',Math.round(st.hdg)+'°');
-    const fo=$('plyFoil'),on=kn>=foilThr;fo.textContent=on?'FOILING':'OFF FOIL';fo.style.background=on?'rgba(40,200,140,.3)':'rgba(255,160,60,.3)';fo.style.color=on?'#5EF0B4':'#FFC27A';}
-  const hr=tr&&hrAt(tr,t);$('plyHrT').style.display=tr&&tr.rs.HR?'':'none';set('plyHr',hr?String(hr):'—');
-  drawPlyMini(t,tr);}
+  if($('plyCards').children.length!==trs.length)plyBuildCards();
+  const w=windAt(t);let ref=null;
+  trs.forEach((tr,i)=>{const c=$('plyC'+i);if(!c)return;const st=steady(tr,t),h=posAt(tr,t);const q=s2=>c.querySelector(s2);const em=q('.nm em');
+    c.classList.toggle('off',!(st&&h));
+    if(!st||!h){q('.sp b').textContent='—';q('.sp u').textContent='';q('.vmg').textContent='—';q('.twa').textContent='—';if(q('.cog'))q('.cog').textContent='—';em.textContent='NO GPS';em.style.background='rgba(255,255,255,.15)';em.style.color='#ccd';}
+    else{const kn=st.v*KN,sw=wrap(st.hdg-w),a=Math.abs(sw),vmg=kn*Math.cos(rad(a));if(i===0)ref={kn,vmg};
+      q('.sp b').textContent=kn.toFixed(1);q('.vmg').textContent=(vmg>=0?'↑':'↓')+Math.abs(vmg).toFixed(1);q('.twa').textContent=Math.round(a)+'°'+(sw>0?'P':'S');if(q('.cog'))q('.cog').textContent=Math.round(st.hdg)+'°';
+      const u=q('.sp u');if(i>0&&ref&&Math.sign(vmg)===Math.sign(ref.vmg)){const dv=Math.abs(vmg)-Math.abs(ref.vmg);u.textContent=(dv>=0?'+':'−')+Math.abs(dv).toFixed(1)+' VMG';u.style.color=dv>=0?'#5EF0B4':'#FF8A8A';}else u.textContent='';
+      const on=kn>=foilThr;em.textContent=on?'FOIL':'OFF';em.style.background=on?'rgba(40,200,140,.3)':'rgba(255,160,60,.3)';em.style.color=on?'#5EF0B4':'#FFC27A';}
+    const hv=q('.hrv');if(hv){const hr=hrAt(tr,t);hv.textContent=hr?String(hr):'—';}});
+  drawPlyMini(t,trs);}
 const fmtClockS=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');};
-function drawPlyMini(t,tr){const c=$('plyMini'),d=devicePixelRatio||1;c.width=Math.round(c.clientWidth*d);c.height=Math.round(c.clientHeight*d);const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);if(!tr)return;
-  const h=posAt(tr,t);const P=[];for(let k=-120;k<=20;k+=2){const q=posAt(tr,t+k*1000);if(q)P.push([k,q]);}if(!P.length&&!h)return;
-  const cx=h?h.x:P[P.length-1][1].x,cy=h?h.y:P[P.length-1][1].y;let R=60;P.forEach(([k,q])=>{R=Math.max(R,Math.hypot(q.x-cx,q.y-cy)*1.15);});
-  const w=windAt(t)||0,S=c.width/2/R,rot=-rad(w);const tx=(x,y)=>{const dx=x-cx,dy=y-cy;const rx=dx*Math.cos(rot)-dy*Math.sin(rot),ry=dx*Math.sin(rot)+dy*Math.cos(rot);return [c.width/2+rx*S,c.height/2-ry*S];};
-  g.lineWidth=2*d;g.lineCap='round';for(let i=1;i<P.length;i++){const a=tx(P[i-1][1].x,P[i-1][1].y),b=tx(P[i][1].x,P[i][1].y);g.globalAlpha=P[i][0]>0?.25:.35+.65*(1+P[i][0]/120);g.strokeStyle=tr.color;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke();}
-  g.globalAlpha=1;visTracks().forEach(o=>{if(o.id===tr.id)return;const q=posAt(o,t);if(!q)return;const p=tx(q.x,q.y);if(p[0]<0||p[1]<0||p[0]>c.width||p[1]>c.height)return;g.fillStyle=o.color;g.beginPath();g.arc(p[0],p[1],3*d,0,7);g.fill();});
-  if(h){const p=tx(h.x,h.y);g.fillStyle='#fff';g.beginPath();g.arc(p[0],p[1],5*d,0,7);g.fill();g.fillStyle=tr.color;g.beginPath();g.arc(p[0],p[1],3.5*d,0,7);g.fill();}
+function drawPlyMini(t,trs){const c=$('plyMini'),d=devicePixelRatio||1;c.width=Math.round(c.clientWidth*d);c.height=Math.round(c.clientHeight*d);const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);if(!trs.length)return;
+  const sets=trs.map(tr=>{const P=[];for(let k=-90;k<=10;k+=2){const q=posAt(tr,t+k*1000);if(q)P.push([k,q]);}return {tr,P,h:posAt(tr,t)};});
+  const hs=sets.filter(x=>x.h);const all=sets.flatMap(x=>x.P.map(p=>p[1]));if(!all.length)return;
+  let cx,cy;if(hs.length){cx=hs.reduce((a,x)=>a+x.h.x,0)/hs.length;cy=hs.reduce((a,x)=>a+x.h.y,0)/hs.length;}else{cx=all[all.length-1].x;cy=all[all.length-1].y;}
+  let R=50;sets.forEach(x=>{x.P.forEach(([k,q])=>{R=Math.max(R,Math.hypot(q.x-cx,q.y-cy)*1.12);});});
+  const w=windAt(t)||0,S=c.width/2/R,rot=-rad(w);const tx=(x,y)=>{const dx=x-cx,dy=y-cy;return [c.width/2+(dx*Math.cos(rot)-dy*Math.sin(rot))*S,c.height/2-(dx*Math.sin(rot)+dy*Math.cos(rot))*S];};
+  g.lineWidth=2*d;g.lineCap='round';
+  sets.forEach(({tr,P})=>{for(let i=1;i<P.length;i++){const a=tx(P[i-1][1].x,P[i-1][1].y),b2=tx(P[i][1].x,P[i][1].y);g.globalAlpha=P[i][0]>0?.2:.3+.7*(1+P[i][0]/90);g.strokeStyle=tr.color;g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b2[0],b2[1]);g.stroke();}});
+  g.globalAlpha=1;const sel=new Set(trs.map(x=>x.id));
+  visTracks().forEach(o=>{if(sel.has(o.id))return;const q=posAt(o,t);if(!q)return;const p=tx(q.x,q.y);if(p[0]<0||p[1]<0||p[0]>c.width||p[1]>c.height)return;g.fillStyle='rgba(255,255,255,.45)';g.beginPath();g.arc(p[0],p[1],2.5*d,0,7);g.fill();});
+  sets.forEach(({tr,h},i)=>{if(!h)return;const p=tx(h.x,h.y);g.fillStyle='#fff';g.beginPath();g.arc(p[0],p[1],5.5*d,0,7);g.fill();g.fillStyle=tr.color;g.beginPath();g.arc(p[0],p[1],4*d,0,7);g.fill();if(trs.length>1){g.fillStyle='#000';g.font=`bold ${7*d}px system-ui`;g.textAlign='center';g.fillText(String(i+1),p[0],p[1]+2.5*d);}});
   g.fillStyle='rgba(255,255,255,.75)';g.font=`${9*d}px system-ui`;g.textAlign='center';g.fillText('WIND ↓',c.width/2,11*d);g.textAlign='right';g.fillText(Math.round(R*2)+' m',c.width-5*d,c.height-5*d);}
 function drawPlyChart(){const c=$('plyChart'),v=plyV();if(!c||!v||$('plyBox').hidden)return;const d=devicePixelRatio||1;c.width=Math.round(c.clientWidth*d);c.height=Math.round(c.clientHeight*d);const g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);
-  const a=plyStart(v),b=a+v.dur,tr=plyTrack(),pad=8*d,W=c.width,H=c.height;const X=t=>pad+(t-a)/(b-a)*(W-2*pad);
-  const sp=[],hr=[];if(tr){const step=Math.max(1000,Math.round(v.dur/600/1000)*1000);for(let t=a;t<=b;t+=step){const s2=steady(tr,t);sp.push([t,s2?s2.v*KN:null]);const h=hrAt(tr,t);hr.push([t,h]);}}
-  const mx=Math.max(foilThr+6,...sp.map(p=>p[1]||0));const Y=v2=>H-pad-(v2/mx)*(H-2*pad-10*d);
+  const a=plyStart(v),b=a+v.dur,trs=plyTracks(),pad=8*d,W=c.width,H=c.height;const X=t=>pad+(t-a)/(b-a)*(W-2*pad);
+  const step=Math.max(1000,Math.round(v.dur/600/1000)*1000);const SER=trs.map(tr=>{const sp=[],hr=[];for(let t=a;t<=b;t+=step){const s2=steady(tr,t);sp.push([t,s2?s2.v*KN:null]);hr.push([t,hrAt(tr,t)]);}return {tr,sp,hr};});
+  const mx=Math.max(foilThr+6,...SER.flatMap(x=>x.sp.map(p=>p[1]||0)));const Y=v2=>H-pad-(v2/mx)*(H-2*pad-10*d);
   g.strokeStyle=css('--line');g.lineWidth=1;g.beginPath();g.moveTo(pad,Y(foilThr));g.lineTo(W-pad,Y(foilThr));g.setLineDash([4*d,4*d]);g.stroke();g.setLineDash([]);
   const line=(arr,Yf,col,lw)=>{g.strokeStyle=col;g.lineWidth=lw*d;g.beginPath();let on=false;arr.forEach(([t,val])=>{if(val==null){on=false;return;}const x=X(t),y=Yf(val);if(!on){g.moveTo(x,y);on=true;}else g.lineTo(x,y);});g.stroke();};
-  if(tr)line(sp,Y,tr.color,2);
-  const hv=hr.map(p=>p[1]).filter(Boolean);if(hv.length){const lo=Math.min(...hv)-5,hi=Math.max(...hv)+5;line(hr,val=>H-pad-(val-lo)/(hi-lo)*(H-2*pad-10*d),'#FF6B7A',1.5);}
+  SER.forEach(x=>line(x.sp,Y,x.tr.color,2));
+  const hv=SER.flatMap(x=>x.hr.map(p=>p[1]).filter(Boolean));if(hv.length){const lo=Math.min(...hv)-5,hi=Math.max(...hv)+5;g.setLineDash([2*d,3*d]);SER.forEach(x=>line(x.hr,val=>H-pad-(val-lo)/(hi-lo)*(H-2*pad-10*d),x.tr.color,1.2));g.setLineDash([]);}
   g.fillStyle=css('--muted');g.font=`${10*d}px system-ui`;g.textAlign='left';g.fillText(fmtHM(a),pad,11*d);g.textAlign='right';g.fillText(fmtHM(b),W-pad,11*d);
   g.textAlign='left';g.fillText('max '+mx.toFixed(0)+' kn',pad+60*d,11*d);
   const x=X(plyT());g.strokeStyle=css('--text')||'#fff';g.lineWidth=2*d;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();
-  $('plyLegend').innerHTML=tr?`<span style="color:${tr.color}">━</span> speed (kn, dashed line = foiling threshold)`+(hv.length?' · <span style="color:#FF6B7A">━</span> heart rate':' · no heart rate in this track'):'Pick the athlete filmed in this video to see the data.';}
+  $('plyLegend').innerHTML=trs.length?trs.map(x=>`<span style="color:${x.tr?x.tr.color:x.color}">━</span> ${esc(x.name)}`).join(' · ')+' — solid = speed (kn)'+(hv.length?', dotted = heart rate':'')+'; grey dashes = foiling threshold'+(trs.length>1?'. Cards 2–4 show VMG difference vs '+esc(trs[0].name)+'.':''):'Pick the athletes filmed in this video to see the data.';}
 let plyRaf=0,plyTick=0;
 function plyLoop(){const vid=$('plyVid');plyPaint();const now=performance.now();
   if(now-plyTick>120){plyTick=now;plyPushMap();drawPlyChart();}
@@ -2373,7 +2406,7 @@ function plyFromMap(){if(plyDrive)return;const v=plyV(),vid=$('plyVid');if(!v||!
 (function initPlayer(){const E=$('plyEmpty');E.dataset.html=E.innerHTML;
   $('plyFile').onchange=e=>{plyAdd([...e.target.files]);e.target.value='';};
   $('plyList').onchange=e=>{if(e.target.value)plyOpen(e.target.value);};
-  $('plyAth').onchange=e=>plySetAth(e.target.value);
+  $('plyAth').addEventListener('click',e=>{const c=e.target.closest('.plyChip');if(c)plyToggle(c.dataset.id);});
   const vid=$('plyVid');
   $('plyPlay').onclick=()=>{if(vid.paused)vid.play();else vid.pause();};
   vid.onplay=()=>{$('plyPlay').textContent='❚❚';playing=false;if(!plyRaf)plyRaf=requestAnimationFrame(plyLoop);};
